@@ -1,7 +1,7 @@
 """Build docs/index.html: a self-contained interactive dashboard (no Power BI needed), 2013 and 2023.
 
 Usage:  python make_web_dashboard.py
-Reads:  data/nycflights13_flights.csv, data/nycflights13_weather.csv,
+Reads:  web/model_coefs.json (from model_delay.py), data/nycflights13_flights.csv, data/nycflights13_weather.csv,
         data/nycflights23_flights.csv, data/nycflights23_weather.csv  (see README for where they come from),
         web/template.html
 Writes: docs/index.html  (open it in any browser, or serve docs/ with GitHub Pages)
@@ -58,6 +58,7 @@ def build(tag, flights, weather):
         "air": rows(f"SELECT COALESCE(n.n, carrier) AS a, origin AS o, COUNT(*) AS f, SUM(late) AS d "
                     f"FROM {t} LEFT JOIN names n ON n.c = carrier GROUP BY 1, 2"),
         "hour": rows(f"SELECT h, origin AS o, COUNT(*) AS f, SUM(late) AS d FROM {t} GROUP BY 1, 2"),
+        "cell": rows(f"SELECT carrier AS c, origin AS o, h, COUNT(*) AS f, SUM(late) AS d FROM {t} GROUP BY 1, 2, 3"),
         "mon": rows(f"SELECT m, origin AS o, COUNT(*) AS f, SUM(late) AS d FROM {t} GROUP BY 1, 2"),
         "heat": rows(f"SELECT w, h, origin AS o, COUNT(*) AS f, SUM(late) AS d FROM {t} GROUP BY 1, 2, 3"),
         "cas": rows(f"SELECT origin AS o, CASE WHEN pl = 1 THEN 'late' ELSE 'ok' END AS p, COUNT(*) AS n, "
@@ -87,6 +88,14 @@ for y, (flights, rate, late_n) in {"2013": (327346, 24.47, 14847), "2023": (4228
 w13 = {r["name"]: r for r in data["2013"]["wx"]}
 assert round(100 * w13["clear → clear"]["late"], 2) == 56.86 and round(100 * w13["clear → clear"]["ok"], 2) == 18.09
 
-html = open("web/template.html", encoding="utf-8").read().replace("/*DATA*/", json.dumps(data, separators=(",", ":")))
+data["names"] = NAMES
+for y in ("2013", "2023"):  # every flight lands in exactly one origin x airline x hour cell
+    assert sum(r["f"] for r in data[y]["cell"]) == sum(r["f"] for r in data[y]["hour"]), y
+try:
+    model = open("web/model_coefs.json", encoding="utf-8").read()  # written by model_delay.py
+except FileNotFoundError:
+    raise SystemExit("web/model_coefs.json is missing: run model_delay.py first")
+html = (open("web/template.html", encoding="utf-8").read()
+        .replace("/*DATA*/", json.dumps(data, separators=(",", ":"))).replace("/*MODEL*/", model))
 open("docs/index.html", "w", encoding="utf-8").write(html)
 print("wrote docs/index.html", len(html), "bytes; totals match the SQL for both years")

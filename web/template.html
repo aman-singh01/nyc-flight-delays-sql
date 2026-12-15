@@ -40,6 +40,18 @@ table.heat td{text-align:center;padding:5px 0;border-radius:3px;color:#1a1a1a}
 .foot{color:var(--mute);font-size:13px;margin-top:22px}
 .foot a{color:var(--accent)}
 .note{font-size:12px;color:var(--mute);margin-top:6px}
+.tool{margin:14px 0 4px;border-top:4px solid var(--accent)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0 14px}
+.form label{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
+.form select{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:14px}
+.form select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.res{display:grid;grid-template-columns:minmax(200px,260px) 1fr;gap:18px;align-items:start}
+@media (max-width:680px){.res{grid-template-columns:1fr}}
+.big{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1.05}
+.meter{height:10px;border-radius:6px;background:var(--line);margin:8px 0 6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent)}
+.res p{margin:4px 0;font-size:14px}
+.res .m{color:var(--mute);font-size:13px}
 </style>
 </head>
 <body>
@@ -69,6 +81,24 @@ table.heat td{text-align:center;padding:5px 0;border-radius:3px;color:#1a1a1a}
   <div class="find" id="find"></div>
   <div class="note">The three notes above are for all three airports together, from the SQL analysis. Everything below responds to the year and airport buttons.</div>
 
+  <div class="card tool wide" id="tool">
+    <h2>Check a flight: how likely is it to arrive 15+ minutes late?</h2>
+    <p class="cap">A model fitted on the selected year's flights (information known before departure only). Uses the year button above; it ignores the airport buttons.</p>
+    <div class="form">
+      <div><label for="t-o">Departure airport</label><select id="t-o"><option>EWR</option><option>JFK</option><option>LGA</option></select></div>
+      <div><label for="t-a">Airline</label><select id="t-a"></select></div>
+      <div><label for="t-h">Scheduled departure hour</label><select id="t-h"></select></div>
+      <div><label for="t-w">Weekday</label><select id="t-w"></select></div>
+      <div><label for="t-m">Month</label><select id="t-m"></select></div>
+      <div><label for="t-p">Same aircraft's previous flight</label><select id="t-p"><option value="none">Not known / first flight of the day</option><option value="ok">Arrived on time</option><option value="late">Arrived 15+ min late</option></select></div>
+    </div>
+    <div class="res" aria-live="polite">
+      <div><div class="big" id="t-risk"></div><div class="meter"><i id="t-bar"></i></div><div class="m" id="t-vs"></div></div>
+      <div><p id="t-cell"></p><div id="t-hours"></div><p class="m" id="t-best"></p></div>
+    </div>
+    <p class="note" id="t-note"></p>
+  </div>
+
   <div class="grid" style="margin-top:12px">
     <div class="card"><h2>Delay rate by scheduled departure hour</h2><p class="cap">Share of flights arriving 15+ minutes late.</p><div id="c-hour"></div></div>
     <div class="card"><h2>Delay rate by airline (1,000+ flights)</h2><p class="cap">Bars are the rate; whiskers are 95% intervals. Overlapping whiskers mean no clear difference.</p><div id="c-air"></div></div>
@@ -83,6 +113,7 @@ table.heat td{text-align:center;padding:5px 0;border-radius:3px;color:#1a1a1a}
 
 <script>
 const ALL = /*DATA*/;
+const MODEL = /*MODEL*/;
 let year='2013', D=ALL[year];
 const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 let origin='All';
@@ -165,7 +196,40 @@ function text(){
   document.getElementById('find').innerHTML=FIND[year].map(x=>'<div class="card"><b>'+x[0]+'</b><p>'+x[1]+'</p></div>').join('');
 }
 function kpis(){const a=sel(D.hour);document.getElementById('k-flights').textContent=sum(a,'f').toLocaleString();document.getElementById('k-rate').textContent=pct(sum(a,'d')/sum(a,'f'),2)}
-function render(){text();kpis();hourChart();airChart();casChart();monChart();heat();wx()}
+function render(){text();kpis();hourChart();airChart();casChart();monChart();heat();wx();toolYear()}
+/* ---- check-a-flight tool: logistic model exported by model_delay.py, evaluated in the browser ---- */
+const $=id=>document.getElementById(id);
+function predict(M,o,c,h,w,m,prev){let z=M.intercept;for(const k of ['hour='+h,'wday='+w,'month='+m,'origin='+o,'airline='+c,'prev='+prev])z+=M.coef[k]||0;return 1/(1+Math.exp(-z))}
+function opts(el,list,keep){const old=el.value;el.innerHTML=list.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');if(keep&&list.some(x=>String(x[0])===old))el.value=old}
+function toolYear(){
+  const M=MODEL[year],names=ALL.names;
+  const air=M.carriers.map(c=>[c,names[c]||c]).sort((a,b)=>a[1].localeCompare(b[1]));
+  if(M.coef['airline=Other']!==undefined)air.push(['Other','Other (small carriers)']);
+  opts($('t-a'),air,true);
+  const hrs=Object.keys(M.coef).filter(k=>k.startsWith('hour=')).map(k=>+k.slice(5)).sort((a,b)=>a-b);
+  opts($('t-h'),hrs.map(h=>[h,h+':00']),true);
+  if(!$('t-w').options.length){opts($('t-w'),DAYS.map((d,i)=>[i+1,d]));opts($('t-m'),MON.map((d,i)=>[i+1,d]));$('t-w').value=3;$('t-m').value=6}
+  if(!$('t-a').dataset.init){$('t-a').value=M.carriers.includes('UA')?'UA':M.carriers[0];$('t-h').value=8;$('t-a').dataset.init=1}
+  tool()
+}
+function tool(){
+  const M=MODEL[year],o=$('t-o').value,c=$('t-a').value,h=+$('t-h').value,w=+$('t-w').value,m=+$('t-m').value,pv=$('t-p').value;
+  const p=predict(M,o,c,h,w,m,pv),base=M.base;
+  $('t-risk').textContent=pct(p,0);$('t-bar').style.width=(p*100)+'%';
+  $('t-vs').textContent=(p/base).toFixed(2)+'x the '+year+' average of '+pct(base);
+  const cell=ALL[year].cell.find(r=>r.c===c&&r.o===o&&r.h===h),an=ALL.names[c]||c;
+  $('t-cell').innerHTML=cell&&cell.f>=30?'<b>Cross-check, no model:</b> of '+cell.f.toLocaleString()+' '+an+' flights from '+o+' scheduled at '+h+':00 in '+year+', '+pct(cell.d/cell.f)+' were late (95% interval '+pct(wilson(cell.d,cell.f)[0])+' to '+pct(wilson(cell.d,cell.f)[1])+'). This mixes every weekday, month and previous-flight state.':'<b>Cross-check:</b> too few '+an+' flights from '+o+' at '+h+':00 in '+year+' ('+(cell?cell.f:0)+') to read a raw rate.';
+  const hrs=Object.keys(M.coef).filter(k=>k.startsWith('hour=')).map(k=>+k.slice(5)).sort((a,b)=>a-b),vals=hrs.map(x=>predict(M,o,c,x,w,m,pv));
+  const W=520,H=130,pad={l:34,r:6,t:6,b:22},mx=Math.max(0.2,Math.ceil(Math.max(...vals)*10)/10),bw=(W-pad.l-pad.r)/hrs.length;let s='';
+  for(let i=0;i<=2;i++){const v=mx*i/2,y=H-pad.b-(H-pad.t-pad.b)*v/mx;s+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pad.l-5}" y="${y+4}" text-anchor="end">${Math.round(v*100)}%</text>`}
+  hrs.forEach((x,i)=>{const bh=(H-pad.t-pad.b)*vals[i]/mx,xx=pad.l+i*bw+bw*0.15;s+=`<rect x="${xx}" y="${H-pad.b-bh}" width="${bw*0.7}" height="${bh}" rx="2" fill="${x===h?'var(--accent)':'var(--accent-soft)'}"><title>${x}:00  ${pct(vals[i])}</title></rect>`+(i%2===0?`<text x="${xx+bw*0.35}" y="${H-7}" text-anchor="middle">${x}</text>`:'')});
+  $('t-hours').innerHTML=svg(W,H,s);
+  const bi=vals.indexOf(Math.min(...vals)),wi=vals.indexOf(Math.max(...vals));
+  $('t-best').textContent='Same trip by hour (blue = your choice): lowest risk at '+hrs[bi]+':00 ('+pct(vals[bi],0)+'), highest at '+hrs[wi]+':00 ('+pct(vals[wi],0)+').';
+  $('t-note').textContent='Logistic regression fitted on '+year+' flights; on 20% of days it never saw, it ranked late vs on-time flights with AUC '+M.auc_heldout.toFixed(2)+' on average over five random holdouts (0.5 is a coin flip, 1.0 is perfect), so treat the figure as an average for flights like this, not a forecast for one flight. It shows association, not cause. \'Previous flight\' is only known once the incoming aircraft is about to land; leave it on \'not known\' to see the schedule-only risk. Weather is not an input. A model fitted on 2013 and tested on 2023 ranked flights less well (AUC '+MODEL['2023'].auc_transfer_from_2013.toFixed(2)+') and over-predicted, so these numbers should be refreshed with new data.';
+}
+['t-o','t-a','t-h','t-w','t-m','t-p'].forEach(id=>$(id).addEventListener('change',tool));
+window.__selfTest=()=>MODEL[year].check.map(c=>{const[o,cr,h,w,m,pv]=c.in;return Math.abs(predict(MODEL[year],o,cr,h,w,m,pv)-c.p)});
 document.querySelectorAll('.chip[data-o]').forEach(b=>b.addEventListener('click',()=>{origin=b.dataset.o;document.querySelectorAll('.chip[data-o]').forEach(c=>c.setAttribute('aria-pressed',c===b));render()}));
 document.querySelectorAll('.chip[data-y]').forEach(b=>b.addEventListener('click',()=>{year=b.dataset.y;D=ALL[year];document.querySelectorAll('.chip[data-y]').forEach(c=>c.setAttribute('aria-pressed',c===b));render()}));
 render();
