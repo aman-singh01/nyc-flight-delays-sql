@@ -110,7 +110,7 @@ Footer text (copy exactly): "Delayed = arrival 15+ minutes late. Rates use fligh
 ## 6. Finish and publish (15 min)
 1. File > Save as `powerbi/nyc-flight-delays.pbix`.
 2. Export an image: File > Export > or screenshot at 100% zoom to `docs/powerbi_dashboard.png`.
-3. Tell Claude: "dashboard built". Claude will check the screenshot against the SQL numbers, add it to the README and push it.
+3. Compare the screenshot with the SQL numbers, add it to the README and push it.
 4. Only then add "Power BI" to the résumé skills and project bullet.
 
 ## 7. Be ready to explain (interview)
