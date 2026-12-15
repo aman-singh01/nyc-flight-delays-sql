@@ -1,8 +1,22 @@
-# NYC flight delays in 2013: which hours and airlines to avoid (SQL)
+# NYC flight delays: which hours and airlines to avoid, and what still holds ten years later
+
+![CI](https://github.com/aman-singh01/nyc-flight-delays-sql/actions/workflows/ci.yml/badge.svg)
+
+**SQL, Python and Power BI on every flight leaving Newark, JFK and LaGuardia in 2013 (336,776) and 2023 (435,352).** Live dashboard (no install; 2013/2023 toggle, airport buttons, a "Check a flight" risk tool): **https://aman-singh01.github.io/nyc-flight-delays-sql/**. Every number below is checked by CI against the results files, and the results files are rebuilt from the public raw data on every push.
+
+## At a glance
+
+- **Book the first flight.** Flights leaving before 8 am were delayed 11.9% of the time against 26.7% later in the day (2013); in 2023 it was 12.2% against 22.8%.
+- **Delays are passed along by the aircraft.** After a late previous arrival the same plane's next departure was late 62.8% of the time against 22.9% after an on-time one. It holds with clear weather at both airports (56.9% vs 18.1%) and in 2023 (59.6% vs 20.0%).
+- **Airlines differ, with the uncertainty shown.** ExpressJet (32.1%) against Delta (19.0%) is a clear gap; Delta, US Airways and Virgin America cannot be ranked against each other.
+- **The risk model is a modest ranker, not a forecast.** AUC 0.67 to 0.69 on days it never saw, 0.645 when a 2013 model is tested on 2023, and it over-predicts the risky end after ten years (calibration table below).
+
+Associations in two single years at three airports, not causes: see [Limitations](#limitations).
+
 
 **Question:** Which departure times, airlines and airports have the worst on-time performance, how sure are we, and when should a traveller avoid booking?
 
-**Data:** all 336,776 flights departing Newark (EWR), JFK and LaGuardia (LGA) in 2013, from the nycflights13 dataset (source: US Bureau of Transportation Statistics).
+**Data:** the nycflights13 and nycflights23 datasets (source: US Bureau of Transportation Statistics); the main analysis below is 2013, then 2013 vs 2023.
 **Tools:** SQL (DuckDB; PostgreSQL-compatible), Python runner. Power BI dashboard: [`powerbi/nyc-flight-delays.pbix`](powerbi/nyc-flight-delays.pbix) (see below). Live interactive version (no Power BI needed; 2013/2023 toggle and airport buttons): **https://aman-singh01.github.io/nyc-flight-delays-sql/** ([`docs/index.html`](docs/index.html); open the file in a browser, built by `make_web_dashboard.py` from the four CSVs in `data/`).
 
 ## Findings
@@ -56,6 +70,23 @@ How well does it work, on days and years it never saw? (AUC: 0.5 is a coin flip,
 - **It ages.** The 2013 model loses about 0.04 AUC on 2023 and over-predicts the risky end (top tenth: 48.6% predicted vs 44.6% actual). Weekday and month add nothing across years, so seasonal patterns do not transfer. Refit on new data before relying on it.
 - **Odds versus probability.** In the model a late previous arrival multiplies the *odds* of being late by about 4.3 (both years, other inputs held fixed). That is a different quantity from the 2.74x change in *probability* above.
 - **Association, not cause.** The model ranks risk. It does not say that changing an input would change the outcome.
+
+**Does "40% risk" mean about 40%?** Flights were sorted into ten equal groups by predicted risk, and each group's average prediction was compared with how often its flights were actually late (decile 1 = safest tenth). On days from the same year every group is within 3 percentage points of reality; ten years later the gaps reach 4.5 points:
+
+| Risk decile | 2013 model, 2013 held-out days (predicted / actual) | 2013 model, tested on 2023 (predicted / actual) |
+|---|---|---|
+| 1 | 7.3% / 8.6% | 7.5% / 12.0% |
+| 2 | 11.1% / 11.9% | 11.1% / 13.4% |
+| 3 | 14.1% / 13.9% | 13.8% / 14.8% |
+| 4 | 16.9% / 16.8% | 16.2% / 15.7% |
+| 5 | 19.8% / 18.0% | 18.7% / 17.2% |
+| 6 | 23.0% / 21.5% | 21.5% / 18.9% |
+| 7 | 26.7% / 23.7% | 24.6% / 21.1% |
+| 8 | 31.3% / 28.7% | 28.2% / 24.9% |
+| 9 | 37.5% / 36.0% | 33.5% / 30.1% |
+| 10 | 53.8% / 53.0% | 48.6% / 44.6% |
+
+Within a year the riskiest tenth was predicted at 53.8% and was late 53.0% of the time. Across ten years the safest tenth is under-predicted (7.5% predicted, 12.0% actual) and the riskiest over-predicted (48.6% vs 44.6%). Refit on recent data before using the probabilities.
 
 Build: `python model_delay.py` (needs scikit-learn; writes `results_model.txt` and `web/model_coefs.json`), then `python make_web_dashboard.py`. The browser version is checked against scikit-learn's own predictions (agreement within 1e-6).
 
