@@ -12,7 +12,9 @@
 Delayed = arrival 15+ minutes late. Overall, **24.5% of 327,346 completed flights were delayed** (median flight arrived 5 minutes early).
 
 1. **Early flights are far more reliable.** Flights scheduled to leave by 7:59am were delayed 11.9% of the time against 26.7% later in the day (2.2x). The rate climbs steadily through the day to 37.4% for the 9pm hour. *So: book the first flights of the day; delays build up.*
-2. **Delays cascade.** When an aircraft's previous leg that day arrived 15+ minutes late, its next departure was 15+ minutes late 62.8% of the time (n = 14,847), against 22.9% after an on-time arrival (n = 64,121). *So: this is consistent with lateness being passed along by the same aircraft through the day, which would explain why early flights escape it (not proven here; shared weather would look the same).*
+2. **Delays cascade.** When an aircraft's previous leg that day arrived 15+ minutes late, its next departure was 15+ minutes late 62.8% of the time (n = 14,847), against 22.9% after an on-time arrival (n = 64,121). *So: lateness is passed along by the same aircraft through the day, which would explain why early flights escape it. Weather does not explain it: see the check below.*
+
+   **Weather check** (`sql/03_cascade_weather_check.sql`, hourly NYC weather joined to each leg's departure). Restricting to pairs where both departures had clear weather (visibility 10 mi, no rain, wind under 15 mph; n = 41,026 of 78,968 pairs) the gap is still 56.9% (CI 55.7-58.1) vs 18.1% (CI 17.7-18.5), a 3.1x ratio against 2.7x overall. In every weather combination the late-arrival group was at least 2x as likely to depart late (clear to clear 56.9% vs 18.1%; adverse to adverse 70.1% vs 33.0%). Within clear weather the pattern holds for each of the six carriers with enough pairs (ratio 2.5x to 5.8x). It is a check against one confounder, not proof of cause: weather at the far airport, air-traffic delays and airline-wide problems are not controlled, and weather was coarsely binned.
 3. **Airlines differ, with room to be sure.** ExpressJet (32.1%, 95% CI 31.7-32.5) and AirTran (34.7%, CI 33.0-36.3) were delayed most. Delta (19.0%), US Airways (18.8%) and Virgin America (18.7%) were lowest, and their intervals overlap, so they cannot be ranked against each other. ExpressJet vs Delta is a clear gap (intervals nowhere near). Regional carriers also had the highest cancellation proxy: Endeavor 5.7%, ExpressJet 5.2%, Envoy 4.7%, against 0.7% for Delta.
 4. **Worst slot: Thursday evening** (41.7% delayed); best: Sunday morning (9.1%). **Worst month: December** (33.6%); **best: September** (13.7%).
 5. **Airports:** EWR 26.3%, JFK 23.7%, LGA 23.1%.
@@ -65,6 +67,6 @@ Run it: `pip install duckdb`, then
 ## Limitations
 - **Observational, not causal.** Airlines fly different routes and times, so airline gaps partly reflect where and when they fly. I did not adjust for this.
 - **One year, three airports** (2013, NYC only). Do not generalise to other airports or years.
-- **No delay causes and no weather** in this file, so the findings say *when* delays happen, not *why*.
+- **No delay causes** in the flights file, so the findings say *when* delays happen, not *why*. Hourly weather (a separate nycflights13 table) is used only for the cascade check.
 - **Cancellations are a proxy,** and diverted flights cannot be separated from missing data.
-- **Cascade test:** same aircraft, same day, consecutive legs by scheduled time. Weather affecting both legs would also produce this pattern.
+- **Cascade test:** same aircraft, same day, consecutive legs by scheduled time. Weather at the NYC airports is checked in `sql/03`; weather at the far airport and other shared causes are not.

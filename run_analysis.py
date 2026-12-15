@@ -9,7 +9,8 @@ import sys
 import duckdb
 
 csv_path, sql_path = sys.argv[1], sys.argv[2]
-sql = open(sql_path, encoding="utf-8").read().replace(":csv_path", csv_path.replace("\\", "/"))
+weather_path = sys.argv[3] if len(sys.argv) > 3 else ""
+sql = open(sql_path, encoding="utf-8").read().replace(":csv_path", csv_path.replace("\\", "/")).replace(":weather_path", weather_path.replace("\\", "/"))
 sql = "\n".join(l for l in sql.splitlines() if not l.strip().startswith("--"))
 con = duckdb.connect()
 for i, stmt in enumerate((s.strip() for s in sql.split(";")), 1):
