@@ -31,13 +31,13 @@ The report opens on a findings page (page 1), then the charts (page 2) and the h
 
 A single fact table of flight and delay counts (`powerbi/data/delay_facts.csv`, 28,006 rows) feeds DAX measures, so every rate recalculates correctly under the origin slicer. Build steps and all DAX are in [`powerbi/BUILD_GUIDE.md`](powerbi/BUILD_GUIDE.md).
 
-Checks against the SQL results: the unfiltered cards show 327K flights (327,346) and a 24.47% delay rate; selecting EWR gives 117K flights and 26.34%; the airline chart (carriers with at least 1,000 flights) ranks AirTran 34.7%, ExpressJet 32.1% down to Virgin America 18.7%; the cascade bars are 62.8% vs 22.9%.
+Checks against the SQL results: the unfiltered cards show 327K flights (327,346) and a 24.47% delay rate; selecting EWR gives 117K flights and 26.34% (and the cascade bars move to 68.8% vs 29.4%); the airline chart (carriers with at least 1,000 flights) ranks AirTran 34.7%, ExpressJet 32.1% down to Virgin America 18.7%; the cascade bars are 62.8% vs 22.9%.
 
 The airline bars carry 95% Wilson intervals (`CI Low`/`CI High`): AirTran's is wide, the big carriers' are tight, and Delta, US Airways and Virgin America overlap, so their order should not be over-read. Page 2 is a weekday-by-hour heatmap (Thursday around 9 pm is the worst cell at 44.3%):
 
 ![Delay rate by weekday and departure hour](docs/powerbi_heatmap.png)
 
-Known limits: the cascade chart uses its own table, so the origin slicer does not filter it (it stays network-wide), and the chart subtitles are Power BI's auto-generated ones.
+The late-in/late-out chart and its card respond to the origin slicer (from `cascade_by_origin.csv`, related to `origin`): with EWR selected they show 68.8% vs 29.4% (2.34x), which matches the SQL counts (3,579 of 5,204 vs 5,537 of 18,852). Known limit: the chart subtitles are Power BI's auto-generated ones.
 
 ## Method
 1. Load the CSV and clean it: drop exact duplicate legs, keep 336,776 of 336,776 rows.

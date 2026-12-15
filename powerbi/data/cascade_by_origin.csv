@@ -1,0 +1,7 @@
+origin,previous_leg,next_legs,next_late
+EWR,Previous leg arrived 15+ min late,5204,3579
+EWR,Previous leg on time,18852,5537
+JFK,Previous leg arrived 15+ min late,4711,2908
+JFK,Previous leg on time,21351,4657
+LGA,Previous leg arrived 15+ min late,4932,2838
+LGA,Previous leg on time,23918,4491
