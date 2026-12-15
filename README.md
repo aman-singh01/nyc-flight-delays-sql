@@ -1,0 +1,53 @@
+# NYC flight delays in 2013: which hours and airlines to avoid (SQL)
+
+**Question:** Which departure times, airlines and airports have the worst on-time performance, how sure are we, and when should a traveller avoid booking?
+
+**Data:** all 336,776 flights departing Newark (EWR), JFK and LaGuardia (LGA) in 2013, from the nycflights13 dataset (source: US Bureau of Transportation Statistics).
+**Tools:** SQL (DuckDB; PostgreSQL-compatible), Python runner. Power BI dashboard: not built yet.
+
+## Findings
+Delayed = arrival 15+ minutes late. Overall, **24.5% of 327,346 completed flights were delayed** (median flight arrived 5 minutes early).
+
+1. **Early flights are far more reliable.** Flights scheduled to leave by 7:59am were delayed 11.9% of the time against 26.7% later in the day (2.2x). The rate climbs steadily through the day to 37.4% for the 9pm hour. *So: book the first flights of the day; delays build up.*
+2. **Delays cascade.** When an aircraft's previous leg that day arrived 15+ minutes late, its next departure was 15+ minutes late 62.8% of the time (n = 14,847), against 22.9% after an on-time arrival (n = 64,121). *So: this is consistent with lateness being passed along by the same aircraft through the day, which would explain why early flights escape it (not proven here; shared weather would look the same).*
+3. **Airlines differ, with room to be sure.** ExpressJet (32.1%, 95% CI 31.7-32.5) and AirTran (34.7%, CI 33.0-36.3) were delayed most. Delta (19.0%), US Airways (18.8%) and Virgin America (18.7%) were lowest, and their intervals overlap, so they cannot be ranked against each other. ExpressJet vs Delta is a clear gap (intervals nowhere near). Regional carriers also had the highest cancellation proxy: Endeavor 5.7%, ExpressJet 5.2%, Envoy 4.7%, against 0.7% for Delta.
+4. **Worst slot: Thursday evening** (41.7% delayed); best: Sunday morning (9.1%). **Worst month: December** (33.6%); **best: September** (13.7%).
+5. **Airports:** EWR 26.3%, JFK 23.7%, LGA 23.1%.
+
+**Recommendation for a traveller:** choose a morning departure, avoid Thursday and Friday evenings and December/summer peaks, and for a tight connection avoid regional carriers with high delay and cancellation rates.
+
+## Method
+1. Load the CSV and clean it: drop exact duplicate legs, keep 336,776 of 336,776 rows.
+2. Define outcomes up front (below) and audit them.
+3. Analyse with CTEs and window functions: airline rates with 95% Wilson intervals, hour and weekday patterns, worst routes per airline (`ROW_NUMBER`), monthly trend with a 3-month rolling average, and a delay-cascade test with `LAG` on the same aircraft and day.
+
+Files: `sql/02_nycflights13_analysis.sql`, `run_analysis.py`, `results.txt` (full output). `sql/01_*` is a version for the original BTS download.
+
+Get the data (not committed, 33 MB):
+`curl -o data/nycflights13_flights.csv https://vincentarelbundock.github.io/Rdatasets/csv/nycflights13/flights.csv`
+
+Run it: `pip install duckdb`, then
+`python run_analysis.py data/nycflights13_flights.csv sql/02_nycflights13_analysis.sql`
+
+## Definitions
+- **Delayed:** arrival delay of 15 minutes or more (BTS standard).
+- **Completed:** departed and has a recorded arrival delay. Delay rates use completed flights only.
+- **Cancelled (proxy):** no departure time recorded. The dataset has no cancellation flag.
+- **Unknown:** departed but no arrival delay (diverted or not recorded). Excluded from rates.
+
+## Data-quality notes
+| Check | Result |
+|---|---|
+| Rows in file / kept | 336,776 / 336,776 (no exact duplicates) |
+| Completed flights | 327,346 |
+| Cancelled (proxy) | 8,255 |
+| Departed, outcome unknown | 1,175 |
+| Missing tail number | 2,512 (excluded from the cascade test) |
+| Arrival delay range | -86 to 1,272 minutes; 99th percentile 190 |
+
+## Limitations
+- **Observational, not causal.** Airlines fly different routes and times, so airline gaps partly reflect where and when they fly. I did not adjust for this.
+- **One year, three airports** (2013, NYC only). Do not generalise to other airports or years.
+- **No delay causes and no weather** in this file, so the findings say *when* delays happen, not *why*.
+- **Cancellations are a proxy,** and diverted flights cannot be separated from missing data.
+- **Cascade test:** same aircraft, same day, consecutive legs by scheduled time. Weather affecting both legs would also produce this pattern.

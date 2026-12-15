@@ -1,0 +1,139 @@
+
+[5] SELECT (SELECT COUNT(*) FROM raw_flights) AS raw_rows, COUNT(*) AS kept_rows, COUNT(*) FIL
+raw_rows | kept_rows | completed | cancelled_proxy | unknown_outcome | missing_tailnum
+336776 | 336776 | 327346 | 8255 | 1175 | 2512
+
+[6] SELECT MIN(arr_delay) AS min_delay, MAX(arr_delay) AS max_delay, median(arr_delay) AS medi
+min_delay | max_delay | median_delay | p99_delay
+-86 | 1272 | -5.0 | 190.0
+
+[7] SELECT COUNT(*) AS completed_flights, ROUND(100.0 * AVG(is_delayed::int), 2) AS delay_rate
+completed_flights | delay_rate_pct | mean_arr_delay_min | median_arr_delay_min
+327346 | 24.47 | 6.9 | -5.0
+
+[8] WITH per_airline AS ( SELECT airline, COUNT(*) AS n, AVG(is_delayed::int) AS p FROM flight
+airline | n | delay_rate_pct | ci_low_pct | ci_high_pct | worst_rank
+AirTran | 3175 | 34.65 | 33.01 | 36.32 | 1
+ExpressJet | 51108 | 32.09 | 31.68 | 32.49 | 2
+Envoy | 25037 | 27.9 | 27.35 | 28.46 | 3
+JetBlue | 54049 | 26.95 | 26.58 | 27.33 | 4
+Southwest | 12044 | 25.69 | 24.92 | 26.48 | 5
+Endeavor | 17294 | 25.57 | 24.92 | 26.23 | 6
+United | 57782 | 22.51 | 22.17 | 22.85 | 7
+American | 31947 | 19.42 | 18.99 | 19.85 | 8
+Delta | 47658 | 18.96 | 18.61 | 19.32 | 9
+US Airways | 19831 | 18.82 | 18.29 | 19.37 | 10
+Virgin America | 5116 | 18.69 | 17.64 | 19.78 | 11
+
+[9] SELECT sched_dep_hour, COUNT(*) AS flights, ROUND(100.0 * AVG(is_delayed::int), 2) AS dela
+sched_dep_hour | flights | delay_rate_pct | mean_arr_delay_min
+5 | 1940 | 10.46 | -4.8
+6 | 25447 | 11.88 | -3.4
+7 | 22475 | 12.03 | -5.3
+8 | 26734 | 16.35 | -1.1
+9 | 19931 | 17.09 | -1.5
+10 | 16370 | 18.49 | 1.0
+11 | 15689 | 18.53 | 1.5
+12 | 17744 | 20.69 | 3.5
+13 | 19457 | 23.67 | 6.5
+14 | 21022 | 26.51 | 9.2
+15 | 23082 | 30.3 | 12.3
+16 | 22045 | 30.3 | 12.6
+17 | 23667 | 33.46 | 16.0
+18 | 21072 | 33.49 | 14.8
+19 | 20507 | 34.92 | 16.7
+20 | 16061 | 35.45 | 16.7
+21 | 10503 | 37.38 | 18.4
+22 | 2558 | 33.93 | 16.0
+23 | 1042 | 30.13 | 11.8
+
+[10] SELECT origin, COUNT(*) AS flights, ROUND(100.0 * AVG(is_delayed::int), 2) AS delay_rate_p
+origin | flights | delay_rate_pct | cancelled_proxy_pct
+EWR | 120835 | 26.34 | 2.68
+JFK | 111279 | 23.7 | 1.67
+LGA | 104662 | 23.14 | 3.01
+
+[11] WITH route_stats AS ( SELECT airline, origin, dest, COUNT(*) AS flights, AVG(is_delayed::i
+airline | route | flights | delay_rate_pct
+ExpressJet | EWR-OKC | 315 | 51.75
+ExpressJet | EWR-TYS | 313 | 49.52
+Southwest | EWR-DEN | 675 | 39.85
+Endeavor | JFK-CLE | 314 | 39.17
+Frontier | LGA-DEN | 681 | 38.77
+Envoy | JFK-CMH | 695 | 38.27
+Envoy | JFK-CVG | 350 | 36.0
+AirTran | LGA-ATL | 2278 | 35.91
+JetBlue | JFK-PDX | 322 | 35.4
+American | JFK-AUS | 358 | 35.2
+JetBlue | JFK-DEN | 336 | 35.12
+American | JFK-SAN | 357 | 33.89
+
+[12] WITH monthly AS ( SELECT date_trunc('month', flight_date) AS month, COUNT(*) AS flights, A
+month | flights | delay_rate_pct | rolling_3m_pct
+2013-01-01 | 26398 | 23.49 | 23.49
+2013-02-01 | 23611 | 23.78 | 23.64
+2013-03-01 | 27902 | 23.6 | 23.63
+2013-04-01 | 27564 | 28.75 | 25.38
+2013-05-01 | 28128 | 22.67 | 25.01
+2013-06-01 | 27075 | 31.52 | 27.65
+2013-07-01 | 28293 | 32.21 | 28.8
+2013-08-01 | 28756 | 24.6 | 29.44
+2013-09-01 | 27010 | 13.72 | 23.51
+2013-10-01 | 28618 | 17.56 | 18.63
+2013-11-01 | 26971 | 18.1 | 16.46
+2013-12-01 | 27020 | 33.55 | 23.07
+
+[13] SELECT isodow(flight_date) AS iso_weekday, CASE WHEN sched_dep_hour < 9 THEN '1 morning (<
+iso_weekday | part_of_day | flights | delay_rate_pct
+1 | 1 morning (<9) | 11819 | 13.16
+1 | 2 midday (9-14) | 16423 | 23.64
+1 | 3 afternoon (15-18) | 13322 | 35.08
+1 | 4 evening (19+) | 7737 | 35.76
+2 | 1 morning (<9) | 11831 | 14.97
+2 | 2 midday (9-14) | 16346 | 20.9
+2 | 3 afternoon (15-18) | 13362 | 30.49
+2 | 4 evening (19+) | 7598 | 31.43
+3 | 1 morning (<9) | 11651 | 14.02
+3 | 2 midday (9-14) | 16198 | 20.85
+3 | 3 afternoon (15-18) | 13269 | 31.66
+3 | 4 evening (19+) | 7514 | 35.49
+4 | 1 morning (<9) | 11704 | 14.87
+4 | 2 midday (9-14) | 16139 | 25.51
+4 | 3 afternoon (15-18) | 13065 | 36.95
+4 | 4 evening (19+) | 7537 | 41.74
+5 | 1 morning (<9) | 11592 | 14.85
+5 | 2 midday (9-14) | 16158 | 22.97
+5 | 3 afternoon (15-18) | 13081 | 35.65
+5 | 4 evening (19+) | 7700 | 38.06
+6 | 1 morning (<9) | 9164 | 11.72
+6 | 2 midday (9-14) | 13339 | 17.39
+6 | 3 afternoon (15-18) | 10546 | 20.27
+6 | 4 evening (19+) | 4745 | 22.7
+7 | 1 morning (<9) | 8835 | 9.11
+7 | 2 midday (9-14) | 15610 | 15.14
+7 | 3 afternoon (15-18) | 13221 | 30.79
+7 | 4 evening (19+) | 7840 | 38.1
+
+[14] WITH legs AS ( SELECT tailnum, flight_date, sched_dep_time, dep_delay, arr_delay FROM flig
+prev_leg_arrived_late | next_legs | next_dep_late_pct
+False | 64121 | 22.9
+True | 14847 | 62.81
+
+[15] SELECT CASE WHEN sched_dep_hour <= 7 THEN 'early (<=7)' ELSE 'later (8+)' END AS slot, COU
+slot | flights | delay_rate_pct
+early (<=7) | 49862 | 11.89
+later (8+) | 277484 | 26.73
+
+[16] SELECT airline, COUNT(*) AS scheduled, ROUND(100.0 * AVG(is_cancelled::int), 2) AS cancell
+airline | scheduled | cancelled_proxy_pct
+Endeavor | 18460 | 5.66
+ExpressJet | 54173 | 5.2
+Envoy | 26397 | 4.67
+US Airways | 20536 | 3.23
+AirTran | 3260 | 2.24
+American | 32729 | 1.94
+Southwest | 12275 | 1.56
+United | 58665 | 1.17
+JetBlue | 54635 | 0.85
+Delta | 48110 | 0.73
+Virgin America | 5162 | 0.6
