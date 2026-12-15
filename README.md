@@ -38,6 +38,27 @@ The same definitions and queries were run on `nycflights23` (the 2023 equivalent
 
 What held: mornings are safer (the gap narrowed from 2.2x to 1.9x), delays build through the day, and the cascade is real and not a weather artefact; it is, if anything, a little stronger in 2023. What changed: delays fell overall, LGA improved most, and the worst month moved from winter to summer. Airline rankings are not comparable one to one: ExpressJet and AirTran no longer exist in the 2023 file and Republic, Spirit and Allegiant appear (2023 with 1,000+ flights: Frontier 37.6% on only 1,218 flights, JetBlue 31.4%, down to Republic 13.7%). Limits: two single years, not a trend; the 2023 file is a different extract, so small definitional differences are possible; no causes are identified (the weather control covers only the NYC airports).
 
+## Can a flight's delay risk be predicted? (model and "Check a flight" tool)
+
+`model_delay.py` fits a logistic regression for "arrives 15+ minutes late" using only what is known before departure: hour, weekday, month, airport, airline, and whether the same aircraft's previous leg arrived late. Results are in `results_model.txt`. The live dashboard has a **Check a flight** card that runs the same model in the browser and cross-checks it against the raw rate for that airport, airline and hour.
+
+How well does it work, on days and years it never saw? (AUC: 0.5 is a coin flip, 1.0 ranks perfectly.)
+
+| Test | AUC |
+|---|---|
+| 2013 model, tested on 20% of 2013 days held out (5 random splits) | 0.67 to 0.69 |
+| 2023 model, tested on 20% of 2023 days held out (5 random splits) | 0.68 to 0.71 |
+| **2013 model tested on 2023** | **0.645** |
+
+- **It is a modest ranker, not a forecast.** Delays depend on things not in the file (air-traffic holds, crew, far-end weather). Flights in the riskiest tenth of predictions were late about 45 to 53% of the time; the safest tenth about 8 to 12%.
+- **Each ingredient adds a little.** On 2013 held-out days, hour alone gives 0.635, adding weekday and month 0.664, airport and airline 0.678, the previous leg 0.690, and weather at departure 0.703 (not offered in the tool, since a traveller does not know it).
+- **A flexible model does not help.** Gradient boosting on the same inputs scores about the same or lower (0.691 vs 0.690 in 2013), so the simple form is not the bottleneck; missing information is.
+- **It ages.** The 2013 model loses about 0.04 AUC on 2023 and over-predicts the risky end (top tenth: 48.6% predicted vs 44.6% actual). Weekday and month add nothing across years, so seasonal patterns do not transfer. Refit on new data before relying on it.
+- **Odds versus probability.** In the model a late previous arrival multiplies the *odds* of being late by about 4.3 (both years, other inputs held fixed). That is a different quantity from the 2.74x change in *probability* above.
+- **Association, not cause.** The model ranks risk. It does not say that changing an input would change the outcome.
+
+Build: `python model_delay.py` (needs scikit-learn; writes `results_model.txt` and `web/model_coefs.json`), then `python make_web_dashboard.py`. The browser version is checked against scikit-learn's own predictions (agreement within 1e-6).
+
 ## Power BI dashboard
 
 The report opens on a findings page (page 1), then the charts (page 2) and the heatmap (page 3):
@@ -87,7 +108,7 @@ Run it: `pip install duckdb`, then
 
 ## Limitations
 - **Observational, not causal.** Airlines fly different routes and times, so airline gaps partly reflect where and when they fly. I did not adjust for this.
-- **One year, three airports** (2013, NYC only). Do not generalise to other airports or years.
+- **Two years, three airports** (2013 and 2023, NYC only). Do not generalise to other airports or years, and two points are not a trend.
 - **No delay causes** in the flights file, so the findings say *when* delays happen, not *why*. Hourly weather (a separate nycflights13 table) is used only for the cascade check.
 - **Cancellations are a proxy,** and diverted flights cannot be separated from missing data.
 - **Cascade test:** same aircraft, same day, consecutive legs by scheduled time. Weather at the NYC airports is checked in `sql/03`; weather at the far airport and other shared causes are not.
