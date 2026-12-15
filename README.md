@@ -6,6 +6,9 @@
 **Tools:** SQL (DuckDB; PostgreSQL-compatible), Python runner. Power BI dashboard: not built yet.
 
 ## Findings
+
+![Delay rate by hour, late-in/late-out, and airline intervals](docs/delay_findings.png)
+
 Delayed = arrival 15+ minutes late. Overall, **24.5% of 327,346 completed flights were delayed** (median flight arrived 5 minutes early).
 
 1. **Early flights are far more reliable.** Flights scheduled to leave by 7:59am were delayed 11.9% of the time against 26.7% later in the day (2.2x). The rate climbs steadily through the day to 37.4% for the 9pm hour. *So: book the first flights of the day; delays build up.*
@@ -21,7 +24,7 @@ Delayed = arrival 15+ minutes late. Overall, **24.5% of 327,346 completed flight
 2. Define outcomes up front (below) and audit them.
 3. Analyse with CTEs and window functions: airline rates with 95% Wilson intervals, hour and weekday patterns, worst routes per airline (`ROW_NUMBER`), monthly trend with a 3-month rolling average, and a delay-cascade test with `LAG` on the same aircraft and day.
 
-Files: `sql/02_nycflights13_analysis.sql`, `run_analysis.py`, `results.txt` (full output). `sql/01_*` is a version for the original BTS download.
+Files: `sql/02_nycflights13_analysis.sql`, `run_analysis.py`, `make_chart.py` (builds `docs/delay_findings.png`), `results.txt` (full output). `sql/01_*` is a version for the original BTS download.
 
 Get the data (not committed, 33 MB):
 `curl -o data/nycflights13_flights.csv https://vincentarelbundock.github.io/Rdatasets/csv/nycflights13/flights.csv`
