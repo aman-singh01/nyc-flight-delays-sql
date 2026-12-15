@@ -1,0 +1,10 @@
+{
+  "name": "dashboard-a11y",
+  "private": true,
+  "description": "Accessibility and layout check for docs/index.html (run by CI)",
+  "scripts": { "check": "node check.mjs" },
+  "devDependencies": {
+    "@playwright/test": "1.55.0",
+    "axe-core": "4.10.2"
+  }
+}

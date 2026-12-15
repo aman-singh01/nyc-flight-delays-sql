@@ -123,6 +123,7 @@ Reproduce everything (what CI runs on every push):
 pip install -r requirements.txt
 python fetch_data.py                      # downloads the four public input files into data/ and checks row counts
 python -m pytest tests -q                 # rebuilds results from the raw data and checks every number in this README
+cd a11y && npm ci && node check.mjs         # accessibility scan of the dashboard (needs Node and Playwright's Chromium)
 ```
 
 Just the SQL: `pip install duckdb`, then
