@@ -95,6 +95,20 @@ SELECT CASE WHEN prev_arr >= 15 THEN 'Previous leg arrived 15+ min late'
 FROM p WHERE prev_arr IS NOT NULL AND dep_delay IS NOT NULL
 GROUP BY 1 ORDER BY 1""")
 
+# 6b. Same cascade split by the ORIGIN of the next departure (counts, so Power BI can filter it
+#     with the origin slicer and compute the rate as a measure)
+save("cascade_by_origin", """
+WITH legs AS (SELECT tailnum, flight_date, sched_dep_time, dep_time, flight, origin, dep_delay, arr_delay
+              FROM f WHERE completed AND tailnum IS NOT NULL),
+p AS (SELECT origin, dep_delay, LAG(arr_delay) OVER (
+        PARTITION BY tailnum, flight_date ORDER BY sched_dep_time, dep_time, flight) AS prev_arr FROM legs)
+SELECT origin,
+       CASE WHEN prev_arr >= 15 THEN 'Previous leg arrived 15+ min late'
+            ELSE 'Previous leg on time' END AS previous_leg,
+       COUNT(*) AS next_legs, SUM((dep_delay >= 15)::int) AS next_late
+FROM p WHERE prev_arr IS NOT NULL AND dep_delay IS NOT NULL
+GROUP BY 1, 2 ORDER BY 1, 2""")
+
 # 7. Overall KPIs (one row)
 save("kpis", """
 SELECT COUNT(*) FILTER (WHERE completed) AS completed_flights,
