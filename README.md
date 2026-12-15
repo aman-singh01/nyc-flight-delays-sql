@@ -3,7 +3,7 @@
 **Question:** Which departure times, airlines and airports have the worst on-time performance, how sure are we, and when should a traveller avoid booking?
 
 **Data:** all 336,776 flights departing Newark (EWR), JFK and LaGuardia (LGA) in 2013, from the nycflights13 dataset (source: US Bureau of Transportation Statistics).
-**Tools:** SQL (DuckDB; PostgreSQL-compatible), Python runner. Power BI dashboard: not built yet.
+**Tools:** SQL (DuckDB; PostgreSQL-compatible), Python runner. Power BI dashboard: [`powerbi/nyc-flight-delays.pbix`](powerbi/nyc-flight-delays.pbix) (see below).
 
 ## Findings
 
@@ -18,6 +18,16 @@ Delayed = arrival 15+ minutes late. Overall, **24.5% of 327,346 completed flight
 5. **Airports:** EWR 26.3%, JFK 23.7%, LGA 23.1%.
 
 **Recommendation for a traveller:** choose a morning departure, avoid Thursday and Friday evenings and December/summer peaks, and for a tight connection avoid regional carriers with high delay and cancellation rates.
+
+## Power BI dashboard
+
+![Power BI dashboard: delay rate by hour, airline and month, plus the late-in/late-out cascade](docs/powerbi_dashboard.png)
+
+A single fact table of flight and delay counts (`powerbi/data/delay_facts.csv`, 28,006 rows) feeds DAX measures, so every rate recalculates correctly under the origin slicer. Build steps and all DAX are in [`powerbi/BUILD_GUIDE.md`](powerbi/BUILD_GUIDE.md).
+
+Checks against the SQL results: the unfiltered cards show 327K flights (327,346) and a 24.47% delay rate; selecting EWR gives 117K flights and 26.34%; the airline chart (carriers with at least 1,000 flights) ranks AirTran 34.7%, ExpressJet 32.1% down to Virgin America 18.7%; the cascade bars are 62.8% vs 22.9%.
+
+Known limits of this first version: the cascade chart uses its own table, so the origin slicer does not filter it; the airline chart has no error bars yet (the `CI Low`/`CI High` measures exist in the model); chart titles are Power BI defaults.
 
 ## Method
 1. Load the CSV and clean it: drop exact duplicate legs, keep 336,776 of 336,776 rows.

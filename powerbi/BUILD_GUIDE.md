@@ -24,11 +24,11 @@ In **Data view** select a column > Column tools:
 Modeling > New measure. Put them in `delay_facts`.
 
 ```DAX
-Flights = SUM ( delay_facts[flights] )
+Total Flights = SUM ( delay_facts[flights] )
 
 Delayed Flights = SUM ( delay_facts[delayed] )
 
-Delay Rate = DIVIDE ( [Delayed Flights], [Flights] )
+Delay Rate = DIVIDE ( [Delayed Flights], [Total Flights] )
 
 Network Delay Rate =
 CALCULATE ( [Delay Rate], REMOVEFILTERS ( delay_facts ) )
@@ -37,7 +37,7 @@ Gap vs Network (pts) = ( [Delay Rate] - [Network Delay Rate] ) * 100
 
 -- 95% Wilson interval (same formula as the SQL)
 CI Low =
-VAR n = [Flights]
+VAR n = [Total Flights]
 VAR p = [Delay Rate]
 VAR z = 1.96
 RETURN
@@ -47,7 +47,7 @@ RETURN
     )
 
 CI High =
-VAR n = [Flights]
+VAR n = [Total Flights]
 VAR p = [Delay Rate]
 VAR z = 1.96
 RETURN
@@ -60,22 +60,22 @@ Err Lower = [Delay Rate] - [CI Low]
 Err Upper = [CI High] - [Delay Rate]
 
 -- Cascade (from the cascade table)
-Next Late | Prev Late =
+Next Late After Late =
 CALCULATE (
     MAX ( cascade[next_departure_late_rate] ),
     cascade[previous_leg] = "Previous leg arrived 15+ min late"
 )
 
-Next Late | Prev OnTime =
+Next Late After OnTime =
 CALCULATE (
     MAX ( cascade[next_departure_late_rate] ),
     cascade[previous_leg] = "Previous leg on time"
 )
 
-Cascade Multiple = DIVIDE ( [Next Late | Prev Late], [Next Late | Prev OnTime] )
+Cascade Multiple = DIVIDE ( [Next Late After Late], [Next Late After OnTime] )
 ```
 
-**Check before building visuals.** Put `Flights` and `Delay Rate` in a card with no filters. You must see **327,346** and **24.47%**. If not, stop and fix the model. Then compare the airline table to `airline_summary.csv`.
+**Check before building visuals.** Put `Total Flights` and `Delay Rate` in a card with no filters. You must see **327,346** and **24.47%**. If not, stop and fix the model. Then compare the airline table to `airline_summary.csv`.
 
 Format `Delay Rate`, `CI Low/High`, `Network Delay Rate`, `Next Late ...` as Percentage, 1 decimal. `Cascade Multiple` as Decimal, 1 place with suffix "x".
 
@@ -85,10 +85,10 @@ Canvas 16:9. Palette: blue `#1F5FA8` for normal, orange `#C2410C` only for the k
 | Zone | Visual | Fields | Notes |
 |---|---|---|---|
 | Top-left | Title text box | "NYC flights 2013: when and with whom delays happen" | Subtitle: "327,346 flights; delayed = arrival 15+ min late" |
-| Top row | 3 cards | `Flights`; `Delay Rate`; `Cascade Multiple` | Label the third "Late in, late out (x as likely)" |
+| Top row | 3 cards | `Total Flights`; `Delay Rate`; `Cascade Multiple` | Label the third "Late in, late out (x as likely)" |
 | Left | Clustered column | Axis `hour`; Values `Delay Rate` | Title: "Delays build up through the day". Add constant line at `Network Delay Rate` (Analytics pane). |
 | Middle | Matrix heatmap | Rows `weekday`; Columns `hour`; Values `Delay Rate` | Conditional formatting > Background color > Gradient (white to orange). Turn off totals. |
-| Right | Clustered bar | Axis `airline`; Values `Delay Rate` | Sort descending. **Visual filter: `Flights` is at least 1000.** Analytics pane > Error bars > Upper bound `Err Upper`, Lower bound `Err Lower`. Title: "Airlines differ, within limits". |
+| Right | Clustered bar | Axis `airline`; Values `Delay Rate` | Sort descending. **Visual filter: `Total Flights` is at least 1000.** Analytics pane > Error bars > Upper bound `Err Upper`, Lower bound `Err Lower`. Title: "Airlines differ, within limits". |
 | Bottom-left | Clustered column | Axis `previous_leg`; Values `next_departure_late_rate` | From `cascade`. Data labels on. Title: "A late arrival predicts a late departure". |
 | Bottom-right | Line | Axis `month_name`; Values `Delay Rate` | Title: "Worst: December; best: September" (confirm on screen first). |
 | Side | 2 slicers | `origin` (buttons); `weekday` (optional) | Set the cascade visuals to **not** respond: Format > Edit interactions, turn off slicer to the `cascade` visuals. |
@@ -103,7 +103,7 @@ Footer text (copy exactly): "Delayed = arrival 15+ minutes late. Rates use fligh
 - [ ] Cascade visuals ignore the slicers (they are a 2-row table).
 - [ ] Every chart title says the finding; axis titles and % formats set.
 - [ ] No red/green only encoding; works in greyscale.
-- [ ] Hover tooltips show Flights as well as rate.
+- [ ] Hover tooltips show Total Flights as well as rate.
 
 ## 6. Finish and publish (15 min)
 1. File > Save as `powerbi/nyc-flight-delays.pbix`.
