@@ -369,3 +369,63 @@ def test_power_bi_claims():
     worst = max(rates, key=rates.get)
     (wv,) = readme_numbers(r"Thursday around 9 pm is the worst cell at ([\d.]+)%")
     assert worst[0] == "4" and worst[1] in (20, 21) and same(wv, rates[worst]), (worst, rates[worst])
+
+
+# ---------------------------------------------------------------- top of the README
+def compare_row(key):
+    for line in COMPARE.split("\n"):
+        parts = [p.strip() for p in line.split(" | ")]
+        if len(parts) == 3 and parts[0] == key:
+            return parts[1:]
+    raise KeyError(key)
+
+
+def test_at_a_glance_block():
+    top = README.split("## Findings")[0]
+    assert "## At a glance" in top
+    n13, n23 = readme_numbers(r"in 2013 \(([\d,]+)\) and 2023 \(([\d,]+)\)")
+    from fetch_data import EXPECTED_ROWS
+    assert num(n13) == EXPECTED_ROWS["nycflights13_flights.csv"] and num(n23) == EXPECTED_ROWS["nycflights23_flights.csv"]
+
+    e13, l13, e23, l23 = readme_numbers(r"before 8 am were delayed ([\d.]+)% of the time against ([\d.]+)% later in the day \(2013\); in 2023 it was ([\d.]+)% against ([\d.]+)%")
+    assert same(e13, num(compare_row("late before 8am")[0].rstrip("%"))) and same(l13, num(compare_row("late 8am and after")[0].rstrip("%")))
+    assert same(e23, num(compare_row("late before 8am")[1].rstrip("%"))) and same(l23, num(compare_row("late 8am and after")[1].rstrip("%")))
+
+    late, ok, clear_late, clear_ok, late23, ok23 = readme_numbers(
+        r"was late ([\d.]+)% of the time against ([\d.]+)% after an on-time one\. It holds with clear weather at both airports \(([\d.]+)% vs ([\d.]+)%\) and in 2023 \(([\d.]+)% vs ([\d.]+)%\)")
+    all13 = {r["prev_leg_arrived_late"]: num(r["next_dep_late_pct"]) for r in table(RESULTS, "[14] WITH legs AS")}
+    clear13 = {r["prev_leg_arrived_late"]: num(r["next_dep_late_pct"]) for r in table(WEATHER, "[9] SELECT COALESCE") if r["weather_prev_to_next"] == "clear -> clear"}
+    assert same(late, all13["True"]) and same(ok, all13["False"])
+    assert same(clear_late, clear13["True"]) and same(clear_ok, clear13["False"])
+    m = re.match(r"([\d.]+)% \(n=[\d,]+\) vs ([\d.]+)%", compare_row("cascade, all pairs")[1])
+    assert same(late23, float(m.group(1))) and same(ok23, float(m.group(2)))
+
+    ex, dl = readme_numbers(r"ExpressJet \(([\d.]+)%\) against Delta \(([\d.]+)%\) is a clear gap")
+    a = airlines()
+    assert same(ex, num(a["ExpressJet"]["delay_rate_pct"])) and same(dl, num(a["Delta"]["delay_rate_pct"]))
+    assert num(a["ExpressJet"]["ci_low_pct"]) > num(a["Delta"]["ci_high_pct"])
+
+    lo, hi, cross = readme_numbers(r"AUC ([\d.]+) to ([\d.]+) on days it never saw, ([\d.]+) when a 2013 model is tested on 2023")
+    a13, _a23, b = model_blocks()
+    rng = re.search(r"AUC ([\d.]+) to ([\d.]+), mean", a13).groups()
+    assert same(lo, float(rng[0])) and same(hi, float(rng[1])) and same(cross, auc(b, "+ previous leg late?"))
+
+
+def test_calibration_table():
+    a13, _a23, b = model_blocks()
+    rx = re.compile(r"decile\s+(\d+): predicted\s+([\d.]+)%\s+actual\s+([\d.]+)%")
+    same_year, cross_year = rx.findall(a13), rx.findall(b)
+    assert len(same_year) == len(cross_year) == 10
+    section = README.split("**Does \"40% risk\" mean about 40%?**")[1].split("Build: `python model_delay.py`")[0]
+    rows = re.findall(r"^\| (\d+) \| ([\d.]+)% / ([\d.]+)% \| ([\d.]+)% / ([\d.]+)% \|$", section, re.M)
+    assert len(rows) == 10, "calibration table must have ten rows"
+    for row, (i, pa, aa), (_, pb, ab) in zip(rows, same_year, cross_year):
+        assert row == (i, pa, aa, pb, ab), (row, (i, pa, aa, pb, ab))
+    gap_same = max(abs(float(p) - float(a)) for _, p, a in same_year)
+    gap_cross = max(abs(float(p) - float(a)) for _, p, a in cross_year)
+    (g1,) = readme_numbers(r"every group is within ([\d.]+) percentage points")
+    (g2,) = readme_numbers(r"the gaps reach ([\d.]+) points")
+    assert gap_same <= float(g1) + 1e-9 and abs(gap_cross - float(g2)) < 0.05
+    p10, a10, p1, a1, p10x, a10x = readme_numbers(
+        r"predicted at ([\d.]+)% and was late ([\d.]+)% of the time\. Across ten years the safest tenth is under-predicted \(([\d.]+)% predicted, ([\d.]+)% actual\) and the riskiest over-predicted \(([\d.]+)% vs ([\d.]+)%\)")
+    assert (p10, a10) == same_year[9][1:] and (p1, a1) == cross_year[0][1:] and (p10x, a10x) == cross_year[9][1:]
