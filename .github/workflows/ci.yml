@@ -42,7 +42,8 @@ jobs:
 
   dashboard-a11y:
     name: Dashboard accessibility
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, which this Playwright version does not support yet.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:
