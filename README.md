@@ -50,7 +50,7 @@ How well does it work, on days and years it never saw? (AUC: 0.5 is a coin flip,
 | 2023 model, tested on 20% of 2023 days held out (5 random splits) | 0.68 to 0.71 |
 | **2013 model tested on 2023** | **0.645** |
 
-- **It is a modest ranker, not a forecast.** Delays depend on things not in the file (air-traffic holds, crew, far-end weather). Flights in the riskiest tenth of predictions were late about 45 to 53% of the time; the safest tenth about 8 to 12%.
+- **It is a modest ranker, not a forecast.** Delays depend on things not in the file (air-traffic holds, crew, far-end weather). Flights in the riskiest tenth of predictions were late about 45 to 53% of the time; the safest tenth about 6 to 12%.
 - **Each ingredient adds a little.** On 2013 held-out days, hour alone gives 0.635, adding weekday and month 0.664, airport and airline 0.678, the previous leg 0.690, and weather at departure 0.703 (not offered in the tool, since a traveller does not know it).
 - **A flexible model does not help.** Gradient boosting on the same inputs scores about the same or lower (0.691 vs 0.690 in 2013), so the simple form is not the bottleneck; missing information is.
 - **It ages.** The 2013 model loses about 0.04 AUC on 2023 and over-predicts the risky end (top tenth: 48.6% predicted vs 44.6% actual). Weekday and month add nothing across years, so seasonal patterns do not transfer. Refit on new data before relying on it.
