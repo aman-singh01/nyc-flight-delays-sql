@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NYC flight delays 2013 and 2023: interactive dashboard</title>
+<link rel="icon" href="data:,">
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--ink:#14181f;--mute:#5b6472;--line:#e3e6eb;--accent:#2563eb;--accent-soft:#dbe6fd;--warn:#c2410c;--ok:#0f766e}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1318;--card:#171c23;--ink:#e8ebf0;--mute:#9aa4b2;--line:#28303a;--accent:#6ea0ff;--accent-soft:#1d2b4a;--warn:#fb923c;--ok:#2dd4bf}}
@@ -14,8 +15,9 @@ h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
 .sub{color:var(--mute);margin:0 0 18px;max-width:70ch}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
 .bar span{color:var(--mute);font-size:13px}
-.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 14px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer}
+.chip{min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 16px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){.chip[aria-pressed=true]{color:#0b1220}}
 .chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
@@ -34,16 +36,17 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 svg text{fill:var(--mute);font-size:11px;font-family:inherit}
 svg .val{fill:var(--ink);font-weight:600}
 .scroll{overflow-x:auto}
-table.heat{border-collapse:separate;border-spacing:2px;font-size:11px;min-width:760px;width:100%}
+table.heat{border-collapse:separate;border-spacing:2px;font-size:12px;min-width:760px;width:100%}
 table.heat th{font-weight:500;color:var(--mute);padding:2px 4px}
-table.heat td{text-align:center;padding:5px 0;border-radius:3px;color:#1a1a1a}
+table.heat td{text-align:center;padding:5px 0;border-radius:3px;color:#111}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .foot{color:var(--mute);font-size:13px;margin-top:22px}
 .foot a{color:var(--accent)}
 .note{font-size:12px;color:var(--mute);margin-top:6px}
 .tool{margin:14px 0 4px;border-top:4px solid var(--accent)}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0 14px}
 .form label{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
-.form select{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:14px}
+.form select{width:100%;min-height:44px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:14px}
 .form select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .res{display:grid;grid-template-columns:minmax(200px,260px) 1fr;gap:18px;align-items:start}
 @media (max-width:680px){.res{grid-template-columns:1fr}}
@@ -55,7 +58,7 @@ table.heat td{text-align:center;padding:5px 0;border-radius:3px;color:#1a1a1a}
 </style>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap">
   <h1>NYC flight delays, 2013 and 2023</h1>
   <p class="sub" id="sub"></p>
 
@@ -104,12 +107,12 @@ table.heat td{text-align:center;padding:5px 0;border-radius:3px;color:#1a1a1a}
     <div class="card"><h2>Delay rate by airline (1,000+ flights)</h2><p class="cap">Bars are the rate; whiskers are 95% intervals. Overlapping whiskers mean no clear difference.</p><div id="c-air"></div></div>
     <div class="card"><h2>Late in, late out</h2><p class="cap">Chance the same aircraft's next departure is late, by how its previous flight arrived.</p><div id="c-cas"></div></div>
     <div class="card"><h2>Delay rate by month</h2><p class="cap" id="cap-mon"></p><div id="c-mon"></div></div>
-    <div class="card wide"><h2>Delay rate by weekday and departure hour</h2><p class="cap">Darker red means more delays. Cells with fewer than 50 flights are left blank.</p><div class="scroll" id="c-heat"></div></div>
+    <div class="card wide"><h2>Delay rate by weekday and departure hour</h2><p class="cap">Darker red means more delays. Cells with fewer than 50 flights are left blank.</p><div class="scroll" id="c-heat" tabindex="0" role="region" aria-label="Table of delay rate by weekday and departure hour; scrolls sideways on small screens"></div></div>
     <div class="card wide"><h2>Is the cascade just bad weather? Same test, split by weather</h2><p class="cap">Next departure late, by weather at the previous and next departure (clear = visibility 10 mi, no rain, wind under 15 mph). The gap stays large in every weather combination. Network-wide; weather is not split by airport here.</p><div id="c-wx"></div></div>
   </div>
 
   <p class="foot">Built from the open nycflights13 data with SQL (DuckDB) and a Power BI report. Definitions, checks and code: <a href="https://github.com/aman-singh01/nyc-flight-delays-sql" target="_blank" rel="noopener">github.com/aman-singh01/nyc-flight-delays-sql</a>. This shows associations from one year of data, not proof of cause: far-airport weather and air-traffic delays are not controlled.</p>
-</div>
+</main>
 
 <script>
 const ALL = /*DATA*/;
@@ -123,7 +126,7 @@ function sum(a,k){return a.reduce((s,r)=>s+r[k],0)}
 function group(a,key){const m=new Map();for(const r of a){const k=key(r);const g=m.get(k)||{f:0,d:0};g.f+=r.f;g.d+=r.d;m.set(k,g)}return m}
 function wilson(d,f){const p=d/f,z=1.96,den=1+z*z/f,c=(p+z*z/(2*f))/den,h=z*Math.sqrt(p*(1-p)/f+z*z/(4*f*f))/den;return[c-h,c+h]}
 const NS='http://www.w3.org/2000/svg';
-function svg(w,h,body){return `<svg viewBox="0 0 ${w} ${h}" role="img">${body}</svg>`}
+function svg(w,h,body,label){return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">${body}</svg>`}
 function axisY(x0,x1,H,pad,max,steps=4){let s='';for(let i=0;i<=steps;i++){const v=max*i/steps,y=H-pad.b-(H-pad.t-pad.b)*v/max;s+=`<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${x0-6}" y="${y+4}" text-anchor="end">${Math.round(v*100)}%</text>`}return s}
 
 function hourChart(){
@@ -133,7 +136,7 @@ function hourChart(){
   hs.forEach((h,i)=>{const v=g.get(h),r=v.d/v.f,bh=(H-pad.t-pad.b)*r/max,x=pad.l+i*bw+bw*0.15;
     s+=`<rect x="${x}" y="${H-pad.b-bh}" width="${bw*0.7}" height="${bh}" rx="2" fill="var(--accent)"><title>${h}:00  ${pct(r)} late (${v.f.toLocaleString()} flights)</title></rect>`;
     if(i%2===0)s+=`<text x="${x+bw*0.35}" y="${H-8}" text-anchor="middle">${h}</text>`});
-  document.getElementById('c-hour').innerHTML=svg(W,H,s)
+  document.getElementById('c-hour').innerHTML=svg(W,H,s,'Bar chart: share of flights arriving 15 or more minutes late, by scheduled departure hour')
 }
 function airChart(){
   const g=group(sel(D.air),r=>r.a);
@@ -144,7 +147,7 @@ function airChart(){
     s+=`<text x="${pad.l-8}" y="${y+12}" text-anchor="end">${r.k}</text><rect x="${pad.l}" y="${y}" width="${x(r.r)-pad.l}" height="16" rx="2" fill="var(--accent)"><title>${r.k}: ${pct(r.r)} late, 95% interval ${pct(r.ci[0])} to ${pct(r.ci[1])} (${r.f.toLocaleString()} flights)</title></rect>
     <line x1="${x(r.ci[0])}" x2="${x(r.ci[1])}" y1="${y+8}" y2="${y+8}" stroke="var(--ink)" stroke-width="1.5"/><line x1="${x(r.ci[0])}" x2="${x(r.ci[0])}" y1="${y+3}" y2="${y+13}" stroke="var(--ink)"/><line x1="${x(r.ci[1])}" x2="${x(r.ci[1])}" y1="${y+3}" y2="${y+13}" stroke="var(--ink)"/>
     <text class="val" x="${x(r.ci[1])+6}" y="${y+12}">${pct(r.r)}</text>`});
-  document.getElementById('c-air').innerHTML=svg(W,H,s)
+  document.getElementById('c-air').innerHTML=svg(W,H,s,'Bar chart with 95 percent intervals: share of flights late, by airline')
 }
 function casData(){const a=sel(D.cas);const f=k=>{const x=a.filter(r=>r.p===k);return{n:sum(x,'n'),l:sum(x,'l')}};const L=f('late'),O=f('ok');return{L,O,rl:L.l/L.n,ro:O.l/O.n}}
 function casChart(){
@@ -152,7 +155,7 @@ function casChart(){
   let s=axisY(pad.l,W-pad.r,H,pad,max);
   bars.forEach((b,i)=>{const cx=pad.l+(W-pad.l-pad.r)*(i+0.5)/2,bh=(H-pad.t-pad.b)*b[1]/max;
     s+=`<rect x="${cx-bw/2}" y="${H-pad.b-bh}" width="${bw}" height="${bh}" rx="3" fill="${i?'var(--mute)':'var(--accent)'}"><title>${b[0]}: ${pct(b[1])} (${b[2].toLocaleString()} departures)</title></rect><text class="val" x="${cx}" y="${H-pad.b-bh-6}" text-anchor="middle" style="font-size:14px">${pct(b[1])}</text><text x="${cx}" y="${H-22}" text-anchor="middle">${b[0]}</text><text x="${cx}" y="${H-9}" text-anchor="middle">n = ${b[2].toLocaleString()}</text>`});
-  document.getElementById('c-cas').innerHTML=svg(W,H,s);
+  document.getElementById('c-cas').innerHTML=svg(W,H,s,'Bar chart: chance the same aircraft next departure is late, after a late versus an on-time arrival');
   document.getElementById('k-mult').textContent=(c.rl/c.ro).toFixed(2)+'x';
   document.getElementById('k-mult-n').textContent=pct(c.rl)+' vs '+pct(c.ro)
 }
@@ -163,14 +166,14 @@ function monChart(){
   P.forEach((p,i)=>{s+=`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--accent)"><title>${MON[i]}: ${pct(vals[i])}</title></circle><text x="${p[0]}" y="${H-8}" text-anchor="middle">${MON[i]}</text>`});
   const hi=vals.indexOf(Math.max(...vals)),lo=vals.indexOf(Math.min(...vals));
   s+=`<text class="val" x="${P[hi][0]}" y="${P[hi][1]-9}" text-anchor="middle">${pct(vals[hi])}</text><text class="val" x="${P[lo][0]}" y="${P[lo][1]+18}" text-anchor="middle">${pct(vals[lo])}</text>`;
-  document.getElementById('c-mon').innerHTML=svg(W,H,s);document.getElementById('cap-mon').textContent=MON[hi]+' is worst ('+pct(vals[hi])+'), '+MON[lo]+' best ('+pct(vals[lo])+').'
+  document.getElementById('c-mon').innerHTML=svg(W,H,s,'Line chart: share of flights late, by month');document.getElementById('cap-mon').textContent=MON[hi]+' is worst ('+pct(vals[hi])+'), '+MON[lo]+' best ('+pct(vals[lo])+').'
 }
 function heat(){
   const a=sel(D.heat),hs=[...new Set(a.map(r=>r.h))].sort((x,y)=>x-y),m=new Map();
   for(const r of a){const k=r.w+'-'+r.h,g=m.get(k)||{f:0,d:0};g.f+=r.f;g.d+=r.d;m.set(k,g)}
   const rates=[...m.values()].filter(v=>v.f>=50).map(v=>v.d/v.f),lo=Math.min(...rates),hi=Math.max(...rates);
-  const col=r=>{const t=(r-lo)/(hi-lo||1),L=Math.round(97-t*(97-52)),S=Math.round(20+t*58);return `hsl(4 ${S}% ${L}%)`};
-  let h='<table class="heat"><thead><tr><th></th>'+hs.map(x=>`<th>${x}</th>`).join('')+'</tr></thead><tbody>';
+  const col=r=>{const t=(r-lo)/(hi-lo||1),L=Math.round(97-t*(97-60)),S=Math.round(20+t*58);return `hsl(4 ${S}% ${L}%)`};
+  let h='<table class="heat"><thead><tr><th><span class="sr">Weekday</span></th>'+hs.map(x=>`<th>${x}</th>`).join('')+'</tr></thead><tbody>';
   DAYS.forEach((d,i)=>{h+=`<tr><th>${d}</th>`;hs.forEach(x=>{const v=m.get((i+1)+'-'+x);if(!v||v.f<50)h+='<td></td>';else{const r=v.d/v.f;h+=`<td style="background:${col(r)}" title="${d} ${x}:00 — ${pct(r)} late (${v.f.toLocaleString()} flights)">${Math.round(r*100)}</td>`}});h+='</tr>'});
   document.getElementById('c-heat').innerHTML=h+'</tbody></table>';
 }
@@ -181,7 +184,7 @@ function wx(){
       s+=`<rect x="${x}" y="${H-pad.b-bh}" width="${bw}" height="${bh}" rx="3" fill="${b[1]}"><title>${g.name}, ${b[2]}: ${pct(b[0])} (n = ${b[3].toLocaleString()})</title></rect><text class="val" x="${x+bw/2}" y="${H-pad.b-bh-5}" text-anchor="middle">${pct(b[0])}</text>`});
     s+=`<text x="${cx}" y="${H-24}" text-anchor="middle" style="font-size:12px">${g.name}</text>`});
   s+=`<g transform="translate(${pad.l+6},0)"><rect x="0" y="0" width="10" height="10" fill="var(--accent)"/><text x="16" y="9">previous flight arrived late</text><rect x="190" y="0" width="10" height="10" fill="var(--mute)"/><text x="206" y="9">previous flight on time</text></g>`;
-  document.getElementById('c-wx').innerHTML=svg(W,H,s)
+  document.getElementById('c-wx').innerHTML=svg(W,H,s,'Bar chart: chance the next departure is late, by weather at the previous and next departure')
 }
 const FIND={
  '2013':[['Fly early','Before 8 am, 11.9% of flights were late. From 8 am on, 26.7%. The rate climbs through the day and peaks at 37.4% for the 9 pm hour.'],
@@ -223,7 +226,7 @@ function tool(){
   const W=520,H=130,pad={l:34,r:6,t:6,b:22},mx=Math.max(0.2,Math.ceil(Math.max(...vals)*10)/10),bw=(W-pad.l-pad.r)/hrs.length;let s='';
   for(let i=0;i<=2;i++){const v=mx*i/2,y=H-pad.b-(H-pad.t-pad.b)*v/mx;s+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pad.l-5}" y="${y+4}" text-anchor="end">${Math.round(v*100)}%</text>`}
   hrs.forEach((x,i)=>{const bh=(H-pad.t-pad.b)*vals[i]/mx,xx=pad.l+i*bw+bw*0.15;s+=`<rect x="${xx}" y="${H-pad.b-bh}" width="${bw*0.7}" height="${bh}" rx="2" fill="${x===h?'var(--accent)':'var(--accent-soft)'}"><title>${x}:00  ${pct(vals[i])}</title></rect>`+(i%2===0?`<text x="${xx+bw*0.35}" y="${H-7}" text-anchor="middle">${x}</text>`:'')});
-  $('t-hours').innerHTML=svg(W,H,s);
+  $('t-hours').innerHTML=svg(W,H,s,'Bar chart: share of flights late by departure hour for the selected airport and airline');
   const bi=vals.indexOf(Math.min(...vals)),wi=vals.indexOf(Math.max(...vals));
   $('t-best').textContent='Same trip by hour (blue = your choice): lowest risk at '+hrs[bi]+':00 ('+pct(vals[bi],0)+'), highest at '+hrs[wi]+':00 ('+pct(vals[wi],0)+').';
   $('t-note').textContent='Logistic regression fitted on '+year+' flights; on 20% of days it never saw, it ranked late vs on-time flights with AUC '+M.auc_heldout.toFixed(2)+' on average over five random holdouts (0.5 is a coin flip, 1.0 is perfect), so treat the figure as an average for flights like this, not a forecast for one flight. It shows association, not cause. \'Previous flight\' is only known once the incoming aircraft is about to land; leave it on \'not known\' to see the schedule-only risk. Weather is not an input. A model fitted on 2013 and tested on 2023 ranked flights less well (AUC '+MODEL['2023'].auc_transfer_from_2013.toFixed(2)+') and over-predicted, so these numbers should be refreshed with new data.';
