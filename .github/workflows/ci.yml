@@ -39,3 +39,26 @@ jobs:
 
       - name: Rebuild the web dashboard (stops if its totals disagree with the SQL)
         run: python make_web_dashboard.py
+
+  dashboard-a11y:
+    name: Dashboard accessibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: a11y
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: a11y/package-lock.json
+
+      - run: npm ci
+
+      - run: npx playwright install --with-deps chromium
+
+      - name: Axe scan of docs/index.html (3 sizes, light and dark, every year and airport)
+        run: node check.mjs
