@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  numbers:
+    name: README numbers and reproduction
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Check every README number against the committed results (no data needed)
+        run: python -m pytest tests/test_readme_numbers.py -q
+
+      - name: Download the public input data (checks row counts)
+        run: python fetch_data.py
+
+      - name: Rebuild the results from the raw data and require an exact match
+        run: python -m pytest tests/test_reproduce.py -q
+
+      - name: Regenerate the Power BI tables; the committed CSVs must be identical
+        run: |
+          python make_powerbi_tables.py data/nycflights13_flights.csv
+          git diff --exit-code -- powerbi/data
+
+      - name: Rebuild the web dashboard (stops if its totals disagree with the SQL)
+        run: python make_web_dashboard.py
