@@ -34,7 +34,7 @@ SELECT
         WHEN 'WN' THEN 'Southwest' WHEN 'YV' THEN 'Mesa'    ELSE carrier
     END                                               AS airline,
     flight, tailnum, origin, dest, distance,
-    sched_dep_time,
+    dep_time, sched_dep_time,
     hour                                              AS sched_dep_hour,
     dep_delay, arr_delay,
     (dep_time IS NULL)                                AS is_cancelled,
@@ -135,12 +135,14 @@ FROM flights WHERE completed GROUP BY 1, 2 ORDER BY 1, 2;
 
 -- 9. CASCADE: does a late arrival predict a late next departure by the same aircraft?
 --    Same tail, same day, consecutive legs ordered by scheduled departure.
+--    dep_time and flight break ties so the result is reproducible (6 tied groups).
 WITH legs AS (
-    SELECT tailnum, flight_date, sched_dep_time, dep_delay, arr_delay
+    SELECT tailnum, flight_date, sched_dep_time, dep_time, flight, dep_delay, arr_delay
     FROM flights WHERE completed AND tailnum IS NOT NULL
 ), paired AS (
     SELECT dep_delay,
-           LAG(arr_delay) OVER (PARTITION BY tailnum, flight_date ORDER BY sched_dep_time) AS prev_arr_delay
+           LAG(arr_delay) OVER (PARTITION BY tailnum, flight_date
+                         ORDER BY sched_dep_time, dep_time, flight) AS prev_arr_delay
     FROM legs
 )
 SELECT (prev_arr_delay >= 15) AS prev_leg_arrived_late,

@@ -24,7 +24,7 @@ SELECT make_date(year, month, day) AS flight_date, carrier,
          WHEN 'MQ' THEN 'Envoy' WHEN 'OO' THEN 'SkyWest' WHEN 'UA' THEN 'United'
          WHEN 'US' THEN 'US Airways' WHEN 'VX' THEN 'Virgin America'
          WHEN 'WN' THEN 'Southwest' WHEN 'YV' THEN 'Mesa' ELSE carrier END AS airline,
-       origin, dest, tailnum, sched_dep_time, hour AS sched_dep_hour,
+       origin, dest, tailnum, flight, dep_time, sched_dep_time, hour AS sched_dep_hour,
        dep_delay, arr_delay,
        (dep_time IS NULL) AS is_cancelled,
        (arr_delay IS NOT NULL) AS completed,
@@ -85,10 +85,10 @@ FROM f GROUP BY origin ORDER BY delay_rate DESC""")
 
 # 6. Cascade: late inbound leg -> late next departure (same tail, same day)
 save("cascade", """
-WITH legs AS (SELECT tailnum, flight_date, sched_dep_time, dep_delay, arr_delay
+WITH legs AS (SELECT tailnum, flight_date, sched_dep_time, dep_time, flight, dep_delay, arr_delay
               FROM f WHERE completed AND tailnum IS NOT NULL),
 p AS (SELECT dep_delay, LAG(arr_delay) OVER (
-        PARTITION BY tailnum, flight_date ORDER BY sched_dep_time) AS prev_arr FROM legs)
+        PARTITION BY tailnum, flight_date ORDER BY sched_dep_time, dep_time, flight) AS prev_arr FROM legs)
 SELECT CASE WHEN prev_arr >= 15 THEN 'Previous leg arrived 15+ min late'
             ELSE 'Previous leg on time' END AS previous_leg,
        COUNT(*) AS next_legs, AVG((dep_delay >= 15)::int) AS next_departure_late_rate

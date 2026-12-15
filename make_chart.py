@@ -24,11 +24,11 @@ hours = con.execute("""
 # Cascade: same aircraft, same day, consecutive legs
 casc = con.execute("""
     WITH legs AS (
-        SELECT tailnum, year, month, day, sched_dep_time, dep_delay, arr_delay
+        SELECT tailnum, year, month, day, sched_dep_time, dep_time, flight, dep_delay, arr_delay
         FROM f WHERE arr_delay IS NOT NULL AND tailnum IS NOT NULL),
     p AS (
         SELECT dep_delay, LAG(arr_delay) OVER (
-            PARTITION BY tailnum, year, month, day ORDER BY sched_dep_time) AS prev_arr
+            PARTITION BY tailnum, year, month, day ORDER BY sched_dep_time, dep_time, flight) AS prev_arr
         FROM legs)
     SELECT (prev_arr >= 15) AS late_prev, COUNT(*), AVG((dep_delay >= 15)::int) * 100
     FROM p WHERE prev_arr IS NOT NULL AND dep_delay IS NOT NULL

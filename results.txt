@@ -114,7 +114,7 @@ iso_weekday | part_of_day | flights | delay_rate_pct
 7 | 3 afternoon (15-18) | 13221 | 30.79
 7 | 4 evening (19+) | 7840 | 38.1
 
-[14] WITH legs AS ( SELECT tailnum, flight_date, sched_dep_time, dep_delay, arr_delay FROM flig
+[14] WITH legs AS ( SELECT tailnum, flight_date, sched_dep_time, dep_time, flight, dep_delay, a
 prev_leg_arrived_late | next_legs | next_dep_late_pct
 False | 64121 | 22.9
 True | 14847 | 62.81
