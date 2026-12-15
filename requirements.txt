@@ -1,0 +1,9 @@
+# Exact versions the committed results were reproduced with (CI installs these).
+# Output formatting and tie ordering can differ between DuckDB releases, so they are pinned on purpose.
+duckdb==2.0.1
+pandas==3.1.2
+numpy==2.5.5
+scikit-learn==1.10.0
+pyreadr==0.5.9
+matplotlib==3.11.2
+pytest==9.2.0
