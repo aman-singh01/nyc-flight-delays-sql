@@ -1,0 +1,38 @@
+
+[4] SELECT COUNT(*) AS rows_, COUNT(DISTINCT (origin, year, month, day, hour)) AS distinct_air
+rows_ | distinct_airport_hours | rows_missing_key_fields
+26115 | 26112 | 4
+
+[7] SELECT prev_late AS prev_leg_arrived_late, COUNT(*) AS next_legs, ROUND(100.0 * AVG(next_l
+prev_leg_arrived_late | next_legs | next_dep_late_pct
+False | 64121 | 22.9
+True | 14847 | 62.81
+
+[8] SELECT COUNT(*) AS pairs_total, COUNT(*) FILTER (WHERE wx IS NOT NULL AND prev_wx IS NOT N
+pairs_total | pairs_with_weather
+78968 | 78418
+
+[9] SELECT COALESCE(prev_wx,'?') || ' -> ' || COALESCE(wx,'?') AS weather_prev_to_next, prev_l
+weather_prev_to_next | prev_leg_arrived_late | next_legs | next_dep_late_pct
+adverse -> adverse | False | 11395 | 32.98
+adverse -> adverse | True | 3748 | 70.14
+adverse -> clear | False | 8701 | 26.22
+adverse -> clear | True | 2666 | 67.25
+clear -> adverse | False | 8987 | 25.55
+clear -> adverse | True | 1895 | 62.64
+clear -> clear | False | 34637 | 18.09
+clear -> clear | True | 6389 | 56.86
+
+[10] WITH s AS ( SELECT prev_late, COUNT(*) AS n, AVG(next_late::int) AS p FROM pairs WHERE wx 
+prev_leg_arrived_late | n | pct | ci_low | ci_high
+False | 34637 | 18.09 | 17.69 | 18.5
+True | 6389 | 56.86 | 55.65 | 58.07
+
+[11] WITH s AS ( SELECT carrier, COUNT(*) FILTER (WHERE prev_late) AS n_late, COUNT(*) FILTER (
+carrier | n_late | n_ok | next_late_pct_if_prev_late | next_late_pct_if_prev_ok | ratio
+US | 391 | 2877 | 43.0 | 7.4 | 5.8
+B6 | 1462 | 7845 | 57.3 | 17.2 | 3.34
+DL | 401 | 4058 | 50.6 | 15.5 | 3.27
+MQ | 945 | 4424 | 47.9 | 15.0 | 3.19
+EV | 2235 | 8068 | 64.9 | 24.0 | 2.7
+UA | 406 | 2965 | 58.4 | 23.4 | 2.5
