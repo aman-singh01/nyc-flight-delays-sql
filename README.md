@@ -27,7 +27,11 @@ A single fact table of flight and delay counts (`powerbi/data/delay_facts.csv`, 
 
 Checks against the SQL results: the unfiltered cards show 327K flights (327,346) and a 24.47% delay rate; selecting EWR gives 117K flights and 26.34%; the airline chart (carriers with at least 1,000 flights) ranks AirTran 34.7%, ExpressJet 32.1% down to Virgin America 18.7%; the cascade bars are 62.8% vs 22.9%.
 
-Known limits of this first version: the cascade chart uses its own table, so the origin slicer does not filter it; the airline chart has no error bars yet (the `CI Low`/`CI High` measures exist in the model); chart titles are Power BI defaults.
+The airline bars carry 95% Wilson intervals (`CI Low`/`CI High`): AirTran's is wide, the big carriers' are tight, and Delta, US Airways and Virgin America overlap, so their order should not be over-read. Page 2 is a weekday-by-hour heatmap (Thursday around 9 pm is the worst cell at 44.3%):
+
+![Delay rate by weekday and departure hour](docs/powerbi_heatmap.png)
+
+Known limits: the cascade chart uses its own table, so the origin slicer does not filter it (it stays network-wide), and the chart subtitles are Power BI's auto-generated ones.
 
 ## Method
 1. Load the CSV and clean it: drop exact duplicate legs, keep 336,776 of 336,776 rows.
