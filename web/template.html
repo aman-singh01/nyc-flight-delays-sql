@@ -45,8 +45,13 @@ table.heat td{text-align:center;padding:5px 0;border-radius:3px;color:#1a1a1a}
 <body>
 <div class="wrap">
   <h1>NYC flight delays, 2013</h1>
-  <p class="sub">Which flights run late, and does one late flight drag the next one down? 327,346 completed flights from EWR, JFK and LGA (nycflights13). Late means arriving 15 or more minutes behind schedule.</p>
+  <p class="sub" id="sub"></p>
 
+  <div class="bar" role="group" aria-label="Year">
+    <span>Year</span>
+    <button class="chip" data-y="2013" aria-pressed="true">2013</button>
+    <button class="chip" data-y="2023" aria-pressed="false">2023</button>
+  </div>
   <div class="bar" role="group" aria-label="Departure airport">
     <span>Departure airport</span>
     <button class="chip" data-o="All" aria-pressed="true">All three</button>
@@ -61,18 +66,14 @@ table.heat td{text-align:center;padding:5px 0;border-radius:3px;color:#1a1a1a}
     <div class="card kpi"><div class="l">Late in, late out: how much likelier a late departure is</div><div class="v" id="k-mult"></div><div class="n" id="k-mult-n"></div></div>
   </div>
 
-  <div class="find">
-    <div class="card"><b>Fly early</b><p>Before 8 am, 11.9% of flights were late. Later in the day, 26.7%. The rate climbs through the day and peaks at 37.4% for the 9 pm hour.</p></div>
-    <div class="card"><b>Lateness travels, and it is not the weather</b><p>After a late arrival the same aircraft's next departure was late 62.8% of the time, against 22.9%. In clear weather only it is 56.9% vs 18.1%.</p></div>
-    <div class="card"><b>Airlines differ</b><p>AirTran (34.6%) and ExpressJet (32.1%) were late most; Delta, US Airways and Virgin America sit near 19% and cannot be ranked against each other.</p></div>
-  </div>
-  <div class="note">The three notes above are network-wide, from the SQL analysis. Everything below responds to the airport buttons.</div>
+  <div class="find" id="find"></div>
+  <div class="note">The three notes above are for all three airports together, from the SQL analysis. Everything below responds to the year and airport buttons.</div>
 
   <div class="grid" style="margin-top:12px">
     <div class="card"><h2>Delay rate by scheduled departure hour</h2><p class="cap">Share of flights arriving 15+ minutes late.</p><div id="c-hour"></div></div>
     <div class="card"><h2>Delay rate by airline (1,000+ flights)</h2><p class="cap">Bars are the rate; whiskers are 95% intervals. Overlapping whiskers mean no clear difference.</p><div id="c-air"></div></div>
     <div class="card"><h2>Late in, late out</h2><p class="cap">Chance the same aircraft's next departure is late, by how its previous flight arrived.</p><div id="c-cas"></div></div>
-    <div class="card"><h2>Delay rate by month</h2><p class="cap">December is worst, September best.</p><div id="c-mon"></div></div>
+    <div class="card"><h2>Delay rate by month</h2><p class="cap" id="cap-mon"></p><div id="c-mon"></div></div>
     <div class="card wide"><h2>Delay rate by weekday and departure hour</h2><p class="cap">Darker red means more delays. Cells with fewer than 50 flights are left blank.</p><div class="scroll" id="c-heat"></div></div>
     <div class="card wide"><h2>Is the cascade just bad weather? Same test, split by weather</h2><p class="cap">Next departure late, by weather at the previous and next departure (clear = visibility 10 mi, no rain, wind under 15 mph). The gap stays large in every weather combination. Network-wide; weather is not split by airport here.</p><div id="c-wx"></div></div>
   </div>
@@ -81,7 +82,8 @@ table.heat td{text-align:center;padding:5px 0;border-radius:3px;color:#1a1a1a}
 </div>
 
 <script>
-const D = /*DATA*/;
+const ALL = /*DATA*/;
+let year='2013', D=ALL[year];
 const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 let origin='All';
 const pct=(x,d=1)=>(100*x).toFixed(d)+'%';
@@ -130,7 +132,7 @@ function monChart(){
   P.forEach((p,i)=>{s+=`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--accent)"><title>${MON[i]}: ${pct(vals[i])}</title></circle><text x="${p[0]}" y="${H-8}" text-anchor="middle">${MON[i]}</text>`});
   const hi=vals.indexOf(Math.max(...vals)),lo=vals.indexOf(Math.min(...vals));
   s+=`<text class="val" x="${P[hi][0]}" y="${P[hi][1]-9}" text-anchor="middle">${pct(vals[hi])}</text><text class="val" x="${P[lo][0]}" y="${P[lo][1]+18}" text-anchor="middle">${pct(vals[lo])}</text>`;
-  document.getElementById('c-mon').innerHTML=svg(W,H,s)
+  document.getElementById('c-mon').innerHTML=svg(W,H,s);document.getElementById('cap-mon').textContent=MON[hi]+' is worst ('+pct(vals[hi])+'), '+MON[lo]+' best ('+pct(vals[lo])+').'
 }
 function heat(){
   const a=sel(D.heat),hs=[...new Set(a.map(r=>r.h))].sort((x,y)=>x-y),m=new Map();
@@ -150,9 +152,22 @@ function wx(){
   s+=`<g transform="translate(${pad.l+6},0)"><rect x="0" y="0" width="10" height="10" fill="var(--accent)"/><text x="16" y="9">previous flight arrived late</text><rect x="190" y="0" width="10" height="10" fill="var(--mute)"/><text x="206" y="9">previous flight on time</text></g>`;
   document.getElementById('c-wx').innerHTML=svg(W,H,s)
 }
+const FIND={
+ '2013':[['Fly early','Before 8 am, 11.9% of flights were late. From 8 am on, 26.7%. The rate climbs through the day and peaks at 37.4% for the 9 pm hour.'],
+         ['Lateness travels, and it is not the weather',"After a late arrival the same aircraft's next departure was late 62.8% of the time, against 22.9%. In clear weather only it is 56.9% vs 18.1%."],
+         ['Airlines differ','AirTran (34.6%) and ExpressJet (32.1%) were late most; Delta, US Airways and Virgin America sit near 19% and cannot be ranked against each other.']],
+ '2023':[['Fly early','Before 8 am, 12.2% of flights were late. From 8 am on, 22.8%. The rate peaks at 38.9% for the 11 pm hour. Delays overall fell from 24.5% in 2013 to 21.3%.'],
+         ['Lateness still travels, and it is not the weather',"After a late arrival the same aircraft's next departure was late 59.6% of the time, against 20.0%. In clear weather only it is 55.7% vs 16.5%, a slightly stronger effect than in 2013."],
+         ['Airlines differ','Frontier (37.6%, but only 1,218 flights) and JetBlue (31.4%) were late most; Republic (13.7%) and Endeavor (16.2%) least. LGA improved most since 2013 (23.1% to 18.4%).']]};
+function text(){
+  const f=sum(D.hour,'f');
+  document.getElementById('sub').textContent='Which flights run late, and does one late flight drag the next one down? '+f.toLocaleString()+' completed flights from EWR, JFK and LGA in '+year+' (nycflights'+year.slice(2)+'). Late means arriving 15 or more minutes behind schedule.';
+  document.getElementById('find').innerHTML=FIND[year].map(x=>'<div class="card"><b>'+x[0]+'</b><p>'+x[1]+'</p></div>').join('');
+}
 function kpis(){const a=sel(D.hour);document.getElementById('k-flights').textContent=sum(a,'f').toLocaleString();document.getElementById('k-rate').textContent=pct(sum(a,'d')/sum(a,'f'),2)}
-function render(){kpis();hourChart();airChart();casChart();monChart();heat();wx()}
-document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{origin=b.dataset.o;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));render()}));
+function render(){text();kpis();hourChart();airChart();casChart();monChart();heat();wx()}
+document.querySelectorAll('.chip[data-o]').forEach(b=>b.addEventListener('click',()=>{origin=b.dataset.o;document.querySelectorAll('.chip[data-o]').forEach(c=>c.setAttribute('aria-pressed',c===b));render()}));
+document.querySelectorAll('.chip[data-y]').forEach(b=>b.addEventListener('click',()=>{year=b.dataset.y;D=ALL[year];document.querySelectorAll('.chip[data-y]').forEach(c=>c.setAttribute('aria-pressed',c===b));render()}));
 render();
 </script>
 </body>
