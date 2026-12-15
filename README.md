@@ -21,6 +21,23 @@ Delayed = arrival 15+ minutes late. Overall, **24.5% of 327,346 completed flight
 
 **Recommendation for a traveller:** choose a morning departure, avoid Thursday and Friday evenings and December/summer peaks, and for a tight connection avoid regional carriers with high delay and cancellation rates.
 
+## Does it still hold? 2013 vs 2023
+
+The same definitions and queries were run on `nycflights23` (the 2023 equivalent: all flights from EWR, JFK and LGA, 435,352 rows; the R package on CRAN, derived from BTS data). `compare_years.py` prints both years side by side (`results_compare_years.txt`); the 2013 column reproduces the numbers above exactly.
+
+| | 2013 | 2023 |
+|---|---|---|
+| Completed flights | 327,346 | 422,818 |
+| Delay rate (arrival 15+ min late) | 24.47% | 21.27% |
+| Late before 8 am / from 8 am | 11.9% / 26.7% | 12.2% / 22.8% |
+| Worst / best month | December 33.5% / September 13.7% | July 35.8% / November 11.9% |
+| Worst scheduled hour | 21:00 (37.4%) | 23:00 (38.9%) |
+| EWR / JFK / LGA | 26.3 / 23.7 / 23.1% | 22.9 / 23.2 / 18.4% |
+| Late-in, late-out (all pairs) | 62.8% vs 22.9% (2.74x) | 59.6% vs 20.0% (2.98x) |
+| Late-in, late-out (clear weather at both ends) | 56.9% vs 18.1% (3.14x) | 55.7% vs 16.5% (3.38x) |
+
+What held: mornings are safer (the gap narrowed from 2.2x to 1.9x), delays build through the day, and the cascade is real and not a weather artefact; it is, if anything, a little stronger in 2023. What changed: delays fell overall, LGA improved most, and the worst month moved from winter to summer. Airline rankings are not comparable one to one: ExpressJet and AirTran no longer exist in the 2023 file and Republic, Spirit and Allegiant appear (2023 with 1,000+ flights: Frontier 37.6% on only 1,218 flights, JetBlue 31.4%, down to Republic 13.7%). Limits: two single years, not a trend; the 2023 file is a different extract, so small definitional differences are possible; no causes are identified (the weather control covers only the NYC airports).
+
 ## Power BI dashboard
 
 The report opens on a findings page (page 1), then the charts (page 2) and the heatmap (page 3):
