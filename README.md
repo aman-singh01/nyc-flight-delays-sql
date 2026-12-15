@@ -23,6 +23,10 @@ Delayed = arrival 15+ minutes late. Overall, **24.5% of 327,346 completed flight
 
 ## Power BI dashboard
 
+The report opens on a findings page (page 1), then the charts (page 2) and the heatmap (page 3):
+
+![Power BI findings page](docs/powerbi_summary.png)
+
 ![Power BI dashboard: delay rate by hour, airline and month, plus the late-in/late-out cascade](docs/powerbi_dashboard.png)
 
 A single fact table of flight and delay counts (`powerbi/data/delay_facts.csv`, 28,006 rows) feeds DAX measures, so every rate recalculates correctly under the origin slicer. Build steps and all DAX are in [`powerbi/BUILD_GUIDE.md`](powerbi/BUILD_GUIDE.md).
