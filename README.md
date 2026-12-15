@@ -3,7 +3,7 @@
 **Question:** Which departure times, airlines and airports have the worst on-time performance, how sure are we, and when should a traveller avoid booking?
 
 **Data:** all 336,776 flights departing Newark (EWR), JFK and LaGuardia (LGA) in 2013, from the nycflights13 dataset (source: US Bureau of Transportation Statistics).
-**Tools:** SQL (DuckDB; PostgreSQL-compatible), Python runner. Power BI dashboard: [`powerbi/nyc-flight-delays.pbix`](powerbi/nyc-flight-delays.pbix) (see below).
+**Tools:** SQL (DuckDB; PostgreSQL-compatible), Python runner. Power BI dashboard: [`powerbi/nyc-flight-delays.pbix`](powerbi/nyc-flight-delays.pbix) (see below). Interactive web version that needs no Power BI: [`docs/index.html`](docs/index.html) (open the file in a browser; built by `make_web_dashboard.py`).
 
 ## Findings
 
@@ -15,8 +15,8 @@ Delayed = arrival 15+ minutes late. Overall, **24.5% of 327,346 completed flight
 2. **Delays cascade.** When an aircraft's previous leg that day arrived 15+ minutes late, its next departure was 15+ minutes late 62.8% of the time (n = 14,847), against 22.9% after an on-time arrival (n = 64,121). *So: lateness is passed along by the same aircraft through the day, which would explain why early flights escape it. Weather does not explain it: see the check below.*
 
    **Weather check** (`sql/03_cascade_weather_check.sql`, hourly NYC weather joined to each leg's departure). Restricting to pairs where both departures had clear weather (visibility 10 mi, no rain, wind under 15 mph; n = 41,026 of 78,968 pairs) the gap is still 56.9% (CI 55.7-58.1) vs 18.1% (CI 17.7-18.5), a 3.1x ratio against 2.7x overall. In every weather combination the late-arrival group was at least 2x as likely to depart late (clear to clear 56.9% vs 18.1%; adverse to adverse 70.1% vs 33.0%). Within clear weather the pattern holds for each of the six carriers with enough pairs (ratio 2.5x to 5.8x). It is a check against one confounder, not proof of cause: weather at the far airport, air-traffic delays and airline-wide problems are not controlled, and weather was coarsely binned.
-3. **Airlines differ, with room to be sure.** ExpressJet (32.1%, 95% CI 31.7-32.5) and AirTran (34.7%, CI 33.0-36.3) were delayed most. Delta (19.0%), US Airways (18.8%) and Virgin America (18.7%) were lowest, and their intervals overlap, so they cannot be ranked against each other. ExpressJet vs Delta is a clear gap (intervals nowhere near). Regional carriers also had the highest cancellation proxy: Endeavor 5.7%, ExpressJet 5.2%, Envoy 4.7%, against 0.7% for Delta.
-4. **Worst slot: Thursday evening** (41.7% delayed); best: Sunday morning (9.1%). **Worst month: December** (33.6%); **best: September** (13.7%).
+3. **Airlines differ, with room to be sure.** ExpressJet (32.1%, 95% CI 31.7-32.5) and AirTran (34.6%, CI 33.0-36.3) were delayed most. Delta (19.0%), US Airways (18.8%) and Virgin America (18.7%) were lowest, and their intervals overlap, so they cannot be ranked against each other. ExpressJet vs Delta is a clear gap (intervals nowhere near). Regional carriers also had the highest cancellation proxy: Endeavor 5.7%, ExpressJet 5.2%, Envoy 4.7%, against 0.7% for Delta.
+4. **Worst slot: Thursday evening** (41.7% delayed); best: Sunday morning (9.1%). **Worst month: December** (33.5%); **best: September** (13.7%).
 5. **Airports:** EWR 26.3%, JFK 23.7%, LGA 23.1%.
 
 **Recommendation for a traveller:** choose a morning departure, avoid Thursday and Friday evenings and December/summer peaks, and for a tight connection avoid regional carriers with high delay and cancellation rates.
@@ -31,7 +31,7 @@ The report opens on a findings page (page 1), then the charts (page 2) and the h
 
 A single fact table of flight and delay counts (`powerbi/data/delay_facts.csv`, 28,006 rows) feeds DAX measures, so every rate recalculates correctly under the origin slicer. Build steps and all DAX are in [`powerbi/BUILD_GUIDE.md`](powerbi/BUILD_GUIDE.md).
 
-Checks against the SQL results: the unfiltered cards show 327K flights (327,346) and a 24.47% delay rate; selecting EWR gives 117K flights and 26.34% (and the cascade bars move to 68.8% vs 29.4%); the airline chart (carriers with at least 1,000 flights) ranks AirTran 34.7%, ExpressJet 32.1% down to Virgin America 18.7%; the cascade bars are 62.8% vs 22.9%.
+Checks against the SQL results: the unfiltered cards show 327K flights (327,346) and a 24.47% delay rate; selecting EWR gives 117K flights and 26.34% (and the cascade bars move to 68.8% vs 29.4%); the airline chart (carriers with at least 1,000 flights) ranks AirTran 34.6%, ExpressJet 32.1% down to Virgin America 18.7%; the cascade bars are 62.8% vs 22.9%.
 
 The airline bars carry 95% Wilson intervals (`CI Low`/`CI High`): AirTran's is wide, the big carriers' are tight, and Delta, US Airways and Virgin America overlap, so their order should not be over-read. Page 2 is a weekday-by-hour heatmap (Thursday around 9 pm is the worst cell at 44.3%):
 
