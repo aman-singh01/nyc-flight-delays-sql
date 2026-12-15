@@ -3,7 +3,7 @@
 **Question:** Which departure times, airlines and airports have the worst on-time performance, how sure are we, and when should a traveller avoid booking?
 
 **Data:** all 336,776 flights departing Newark (EWR), JFK and LaGuardia (LGA) in 2013, from the nycflights13 dataset (source: US Bureau of Transportation Statistics).
-**Tools:** SQL (DuckDB; PostgreSQL-compatible), Python runner. Power BI dashboard: [`powerbi/nyc-flight-delays.pbix`](powerbi/nyc-flight-delays.pbix) (see below). Interactive web version that needs no Power BI, with a 2013/2023 toggle and airport buttons: [`docs/index.html`](docs/index.html) (open the file in a browser; built by `make_web_dashboard.py` from the four CSVs in `data/`).
+**Tools:** SQL (DuckDB; PostgreSQL-compatible), Python runner. Power BI dashboard: [`powerbi/nyc-flight-delays.pbix`](powerbi/nyc-flight-delays.pbix) (see below). Live interactive version (no Power BI needed; 2013/2023 toggle and airport buttons): **https://aman-singh01.github.io/nyc-flight-delays-sql/** ([`docs/index.html`](docs/index.html) (open the file in a browser; built by `make_web_dashboard.py` from the four CSVs in `data/`).
 
 ## Findings
 
